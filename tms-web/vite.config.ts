@@ -83,36 +83,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         scale: 1,
       }),
       tailwindcss(),
-      /**
-       * TDesign 自动按需：把 `import { Button } from 'tdesign-react'`
-       * 转成 `import Button from 'tdesign-react/es/button'`，减小开发预构建与生产包体积。
-       * 样式仍走入口的公共 CSS（main.tsx），故 style: false，避免重复引入。
-       * https://tdesign.tencent.com/react/getting-started
-       */
-      react({
-        babel: {
-          plugins: [
-            [
-              "import",
-              {
-                libraryName: "tdesign-react",
-                libraryDirectory: "es",
-                style: false,
-              },
-              "tdesign-react",
-            ],
-            [
-              "import",
-              {
-                libraryName: "tdesign-icons-react",
-                libraryDirectory: "esm",
-                camel2DashComponentName: false,
-              },
-              "tdesign-icons-react",
-            ],
-          ],
-        },
-      }),
+      // 不使用 babel-plugin-import 做 TDesign 按需加载：
+      // 该插件在 Vite+TSX 下会误改/丢掉 MessagePlugin、图标和部分组件 import
+      react(),
     ],
     optimizeDeps: {
       include: OPTIMIZE_DEPS_INCLUDE,
@@ -149,6 +122,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
               /[\\/]react[\\/]/.test(id)
             ) {
               return "react-vendor";
+            }
+            if (id.includes("tdesign-react") || id.includes("tdesign-icons-react")) {
+              return "tdesign-vendor";
             }
             if (id.includes("dayjs")) {
               return "dayjs";
