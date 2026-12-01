@@ -1,17 +1,13 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import InputText from "@/components/InputText"
-import { Form, InputNumber, Radio, TreeSelect, type TreeSelectProps } from "tdesign-react"
+import { Form, InputNumber, Radio } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
+import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
-import type { FormConfig } from "@/interface"
+import type { AddPostProps, DeptTreeNode, FormConfig, PostDetail, PostFormValues } from "@/interface"
 import { showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
-import type { DeptTreeNode } from "@/interface/system/dept"
-import type { PostDetail } from "@/interface/system/post"
-import type { AddPostProps, PostFormValues } from "@/interface/system/post"
-
-export type { AddPostProps }
 
 const STATUS_OPTIONS = [
   { label: "正常", value: "0" },
@@ -24,43 +20,70 @@ const initialValues: PostFormValues = {
   remark: "",
 }
 
-/** 将选项值转为字符串，空值用 fallback */
+type FormInstance = ReturnType<typeof Form.useForm>[0]
+
 function asOptionValue(value?: string | number, fallback = "0") {
   return value == null || value === "" ? fallback : `${value}`
 }
 
-/**
- * 将部门树转为懒加载节点
- * @param list 原始部门节点
- */
 function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
-  return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "deptId" }) as DeptTreeNode[]
+  return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-/** 按父节点懒加载子部门 */
 async function loadDeptChildren(parentId: string | number) {
-  const data = await api.getDepts<DeptTreeNode[]>({ lazy: true, parentId, status: "0" })
-  return toLazyDeptNodes(Array.isArray(data) ? data : [])
+  const data = await api.getDepts({ lazy: true, parentId, status: "0" })
+  return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
-/** 将岗位详情映射为表单初始值 */
 function mapDetailToForm(data?: PostDetail): PostFormValues {
   return {
     postName: data?.postName,
     postCode: data?.postCode,
     deptId: data?.deptId != null && data.deptId !== "" ? String(data.deptId) : undefined,
+    deptName: data?.deptName,
     postSort: data?.postSort ?? 0,
     status: asOptionValue(data?.status, "0"),
     remark: data?.remark ?? "",
   }
 }
 
+/** 部门树状态内聚，打开下拉才拉根，不拖动 formConfig */
+function DeptSelect({ form }: { form: FormInstance }) {
+  const deptId = Form.useWatch("deptId", form) as string | undefined
+  const [deptTree, setDeptTree] = useState<DeptTreeNode[]>([])
+  const deptLoaded = useRef(false)
+
+  const ensureRootLoaded = useCallback(() => {
+    if (deptLoaded.current && deptTree.length) return
+    void loadDeptChildren(0).then((list) => {
+      deptLoaded.current = true
+      setDeptTree(list)
+    })
+  }, [deptTree.length])
+
+  return (
+    <LazyNameTreeSelect
+      nodeId={deptId}
+      onNodeId={(id) => form.setFieldsValue({ deptId: id })}
+      data={deptTree as never}
+      idKey="deptId"
+      nameKey="deptName"
+      loadChildren={loadDeptChildren}
+      placeholder="请选择归属部门"
+      onPopupVisibleChange={(open) => {
+        if (open) ensureRootLoaded()
+      }}
+    />
+  )
+}
+
+export type { AddPostProps } from "@/interface"
+
 export default function AddPost(props: AddPostProps) {
   const { visible, title, postId, onClose } = props
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [deptTree, setDeptTree] = useState<DeptTreeNode[]>([])
   const isEdit = Boolean(postId) && title.includes("修改")
 
   const formConfig = useMemo(
@@ -81,21 +104,10 @@ export default function AddPost(props: AddPostProps) {
       },
       {
         label: "归属部门",
-        name: "deptId",
+        name: "deptName",
         colProps: { span: 12 },
         rules: [{ required: true, message: "请选择归属部门" }],
-        component: (
-          <TreeSelect
-            clearable
-            filterable
-            placeholder="请选择归属部门"
-            data={deptTree as unknown as TreeSelectProps["data"]}
-            keys={{ label: "deptName", value: "deptId", children: "children" }}
-            treeProps={{
-              load: async (node) => loadDeptChildren(node.value as string | number),
-            }}
-          />
-        ),
+        component: <DeptSelect form={form} />,
       },
       {
         label: "岗位顺序",
@@ -117,7 +129,7 @@ export default function AddPost(props: AddPostProps) {
         component: <InputText textarea maxlength={200} placeholder="备注" autosize={{ minRows: 3, maxRows: 5 }} />,
       },
     ],
-    [deptTree],
+    [form],
   )
 
   useEffect(() => {
@@ -127,9 +139,8 @@ export default function AddPost(props: AddPostProps) {
       try {
         form.reset()
         form.setFieldsValue({ ...initialValues })
-        setDeptTree(await loadDeptChildren(0))
         if (!isEdit || !postId) return
-        const data = await api.getPostDetail<PostDetail>({ postId })
+        const data = await api.getPostDetail({ postId })
         form.setFieldsValue(mapDetailToForm(data || {}))
       } finally {
         setLoading(false)
@@ -138,7 +149,6 @@ export default function AddPost(props: AddPostProps) {
     void init()
   }, [visible, postId, isEdit, form])
 
-  /** 校验并提交新增/修改岗位 */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return
@@ -150,14 +160,15 @@ export default function AddPost(props: AddPostProps) {
         postName: values.postName,
         postCode: values.postCode?.trim(),
         deptId: values.deptId,
+        deptName: values.deptName,
         postSort: values.postSort ?? 0,
         status: values.status ?? "0",
         remark: values.remark ?? "",
       }
       if (isEdit) {
-        await api.updatePost<void>(payload)
+        await api.updatePost(payload)
       } else {
-        await api.insertPost<void>(payload)
+        await api.insertPost(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

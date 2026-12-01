@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react"
 import { Form, type FormRule } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
-import PasswordStrength from "@/components/PasswordStrength"
+import PasswordStrengthHelp from "@/components/PasswordStrengthHelp"
 import { validatePasswordStrength } from "@/components/PasswordStrength/validate"
-import type { ResetPwdFormValues, ResetPwdProps } from "@/interface/system/user"
 import { showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
+import type { ResetPwdFormValues, ResetPwdProps } from "@/interface"
 
-export type { ResetPwdProps }
+export type { ResetPwdProps } from "@/interface"
 
 const { FormItem } = Form
 
@@ -26,7 +26,6 @@ export default function ResetPwd(props: ResetPwdProps) {
   const { visible, userId, userName, account, onClose } = props
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
-  const password = (Form.useWatch("password", form) as string) || ""
 
   const displayName = userName || account || userId || "-"
 
@@ -47,7 +46,6 @@ export default function ResetPwd(props: ResetPwdProps) {
     queueMicrotask(() => form.clearValidate?.())
   }, [visible, form])
 
-  /** 校验并提交重置密码 */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return
@@ -56,7 +54,7 @@ export default function ResetPwd(props: ResetPwdProps) {
     const values = form.getFieldsValue(true) as ResetPwdFormValues
     setSubmitting(true)
     try {
-      await api.resetUserPassword<void>({
+      await api.resetUserPassword({
         userId,
         password: values.password,
       })
@@ -94,7 +92,7 @@ export default function ResetPwd(props: ResetPwdProps) {
           label="新密码"
           name="password"
           rules={PASSWORD_RULES}
-          help={password ? <PasswordStrength password={password} /> : undefined}
+          help={<PasswordStrengthHelp form={form} />}
         >
           <InputText type="password" clearable autocomplete="new-password" placeholder="请输入 6-20 位新密码" />
         </FormItem>

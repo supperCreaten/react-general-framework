@@ -60,6 +60,13 @@ public interface ISysMenuService {
      Set<String> selectMenuPermsByRoleId(Long roleId);
 
     /**
+     * 查询全部菜单权限标识
+     *
+     * @return 权限列表
+     */
+    Set<String> selectMenuPerms();
+
+    /**
      * 根据用户ID查询菜单树信息
      *
      * @param userId 用户ID
@@ -138,13 +145,6 @@ public interface ISysMenuService {
      * @return 结果
      */
     int insertMenu(SysMenuSaveReq menu);
-    /**
-     * 修改保存菜单信息
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    int updateMenu(SysMenuVo menu);
 
     /**
      * 修改保存菜单信息

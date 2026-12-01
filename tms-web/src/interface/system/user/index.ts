@@ -19,6 +19,7 @@ export type UserRow = {
 export type UserDetail = {
   nickName?: string
   deptId?: string | number
+  deptName?: string
   phone?: string
   phonenumber?: string
   email?: string
@@ -78,6 +79,7 @@ export type OptionItem = { label: string; value: string }
 export type UserFormValues = {
   nickName?: string
   deptId?: string
+  deptName?: string
   phone?: string
   email?: string
   account?: string
@@ -104,6 +106,7 @@ export type AddUserProps = {
   title: string
   userId?: string
   defaultDeptId?: string
+  defaultDeptName?: string
   onClose: (submitted?: boolean) => void
 }
 
@@ -144,6 +147,7 @@ export type UserDialogState = {
   title: string
   userId?: string
   defaultDeptId?: string
+  defaultDeptName?: string
 }
 
 /** 用户列表页：授权角色弹窗状态 */

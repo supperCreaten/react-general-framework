@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import {
   Button,
   Card,
@@ -16,10 +17,12 @@ import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
-import type { FormConfig } from "@/interface"
-import type { DeptTreeNode } from "@/interface/system/dept"
-import type { UserRow } from "@/interface/system/user"
-import type { UserPageState } from "@/interface/system/user"
+import type {
+  DeptTreeNode,
+  FormConfig,
+  UserPageState,
+  UserRow,
+} from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import InputText from "@/components/InputText"
@@ -41,11 +44,10 @@ function userPageReducer(state: UserPageState, patch: Partial<UserPageState>): U
   return { ...state, ...patch }
 }
 
-/** 将接口部门列表规范为树节点（含嵌套 children） */
-function normalizeDeptTree(list: DeptTreeNode[] = []): DeptTreeNode[] {
+function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
   return list.map((item) => {
     const children = Array.isArray(item.children)
-      ? normalizeDeptTree(item.children as DeptTreeNode[])
+      ? normalizeDeptTree(item.children as Array<Record<string, unknown>>)
       : undefined
     return {
       deptId: String(item.deptId),
@@ -55,21 +57,16 @@ function normalizeDeptTree(list: DeptTreeNode[] = []): DeptTreeNode[] {
   })
 }
 
-/**
- * 将部门树转为懒加载节点
- * @param list 原始部门节点
- */
-function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
-  return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "deptId" }).map((item) => ({
+function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
+  return markLazyChildren(list, { idKey: "deptId" }).map((item) => ({
     ...item,
     deptName: String(item.deptName ?? ""),
   })) as DeptTreeNode[]
 }
 
-/** 按父节点懒加载子部门 */
 async function loadDeptChildren(parentId: string | number) {
-  const data = await api.getDepts<DeptTreeNode[]>({ lazy: true, parentId, status: "0" })
-  return toLazyDeptNodes(Array.isArray(data) ? data : [])
+  const data = await api.getDepts({ lazy: true, parentId, status: "0" })
+  return toLazyDeptNodes(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [])
 }
 
 export default function UserPage() {
@@ -77,6 +74,7 @@ export default function UserPage() {
   const tableRef = useRef<BasicTableRef<UserRow>>(null)
   const [state, dispatch] = useReducer(userPageReducer, initialUserPageState)
   const { deptKeyword, deptTree, selectedDeptId, selectedKeys, userDialog, authDialog, resetPwdDialog } = state
+  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
   /** 首屏部门数据就绪后再挂载 Tree，避免 TDesign Tree 在未 mount 完时异步 setState */
   const [deptTreeReady, setDeptTreeReady] = useState(false)
 
@@ -89,9 +87,9 @@ export default function UserPage() {
     const text = keyword.trim()
     try {
       if (text) {
-        const data = await api.getDepts<DeptTreeNode[]>({ status: "0", deptName: text })
+        const data = await api.getDepts({ status: "0", deptName: text })
         dispatch({
-          deptTree: normalizeDeptTree(Array.isArray(data) ? data : []),
+          deptTree: normalizeDeptTree(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []),
         })
         return
       }
@@ -106,7 +104,10 @@ export default function UserPage() {
   }, [])
 
   useEffect(() => {
-    void loadDeptTree(deptKeyword)
+    const timer = window.setTimeout(() => {
+      void loadDeptTree(deptKeyword)
+    }, 300)
+    return () => window.clearTimeout(timer)
   }, [deptKeyword, loadDeptTree])
 
   const formConfig = useMemo<FormConfig[]>(
@@ -130,26 +131,36 @@ export default function UserPage() {
     [],
   )
 
-  /** 按搜索条件刷新用户表格 */
   const handleSearch = () => {
      tableRef.current?.refresh({ resetCurrent: true })
   }
 
   const openAdd = useCallback(
     (userId?: string) => {
+      const findDeptName = (nodes: DeptTreeNode[], id?: string): string | undefined => {
+        if (!id) return undefined
+        for (const node of nodes) {
+          if (String(node.deptId) === id) return node.deptName
+          if (Array.isArray(node.children)) {
+            const found = findDeptName(node.children, id)
+            if (found) return found
+          }
+        }
+        return undefined
+      }
       dispatch({
         userDialog: {
           visible: true,
           title: userId ? "修改用户" : "新增用户",
           userId,
           defaultDeptId: userId ? undefined : selectedDeptId,
+          defaultDeptName: userId ? undefined : findDeptName(deptTree, selectedDeptId),
         },
       })
     },
-    [selectedDeptId],
+    [deptTree, selectedDeptId],
   )
 
-  /** 批量删除用户（含确认框） */
   const handleDelete = useCallback((rows: UserRow[]) => {
     if (!rows.length) {
       showMessage("请选择要删除的用户", "warning")
@@ -162,7 +173,7 @@ export default function UserPage() {
       onConfirm: async () => {
         try {
           for (const row of rows) {
-            await api.deleteUser<void>({ userId: row.userId })
+            await api.deleteUser({ userId: row.userId })
           }
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
@@ -176,7 +187,6 @@ export default function UserPage() {
     })
   }, [])
 
-  /** 删除工具栏选中的用户 */
   const handleToolbarDelete = () => {
     const rows = selectedKeys.map((id) => ({ userId: id })) as UserRow[]
     handleDelete(rows)
@@ -242,7 +252,7 @@ export default function UserPage() {
             value={String(row.status) === "0"}
             onChange={async (checked) => {
               try {
-                await api.updateUserStatus<void>({ userId: row.userId, status: checked ? "0" : "1" })
+                await api.updateUserStatus({ userId: row.userId, status: checked ? "0" : "1" })
                 showMessage("修改状态成功", "success")
                 void tableRef.current?.refresh()
               } catch {
@@ -271,17 +281,20 @@ export default function UserPage() {
               {
                 key: "edit",
                 label: "修改",
+                visible: permissions.includes("system&user&edit"),
                 onClick: () => openAdd(String(row.userId)),
               },
               {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
+                visible: permissions.includes("system&user&delete"),
                 onClick: () => handleDelete([row]),
               },
               {
                 key: "resetPwd",
                 label: "重置密码",
+                visible: permissions.includes("system&user&resetPwd"),
                 onClick: () =>
                   dispatch({
                     resetPwdDialog: {
@@ -295,6 +308,7 @@ export default function UserPage() {
               {
                 key: "authRole",
                 label: "分配角色",
+                visible: permissions.includes("system&user&authRole"),
                 onClick: () =>
                   dispatch({
                     authDialog: {
@@ -309,7 +323,7 @@ export default function UserPage() {
         ),
       },
     ],
-    [openAdd, handleDelete],
+    [openAdd, handleDelete, permissions],
   )
 
   const onTreeActive: TreeProps["onActive"] = (_value, context) => {
@@ -329,15 +343,21 @@ export default function UserPage() {
       </TableSection.Header>
 
       <TableSection.ToolbarRight>
-        <Button theme="primary" icon={<AddIcon />} onClick={() => openAdd()}>
-          新增
-        </Button>
-        <Button theme="danger" variant="outline" icon={<DeleteIcon />} onClick={handleToolbarDelete}>
-          删除
-        </Button>
-        <Button theme="warning" variant="outline" icon={<FileExportIcon />}>
-          导出
-        </Button>
+        {permissions.includes("system&user&add") && (
+          <Button theme="primary" icon={<AddIcon />} onClick={() => openAdd()}>
+            新增
+          </Button>
+        )}
+        {permissions.includes("system&user&delete") && (
+          <Button theme="danger" variant="outline" icon={<DeleteIcon />} onClick={handleToolbarDelete}>
+            删除
+          </Button>
+        )}
+        {permissions.includes("system&user&export") && (
+          <Button theme="warning" variant="outline" icon={<FileExportIcon />}>
+            导出
+          </Button>
+        )}
       </TableSection.ToolbarRight>
 
       <TableSection.Content>
@@ -381,7 +401,7 @@ export default function UserPage() {
                 ref={tableRef}
                 rowKey="userId"
                 columns={columns}
-                request={api.getUserList<UserRow>}
+                request={api.getUserList}
                 searchParams={() =>
                   getParams({
                     ...(searchRef.current?.getFieldsValue(true) ?? {}),
@@ -404,6 +424,7 @@ export default function UserPage() {
             title={userDialog.title}
             userId={userDialog.userId}
             defaultDeptId={userDialog.defaultDeptId}
+            defaultDeptName={userDialog.defaultDeptName}
             onClose={(submitted) => {
               dispatch({ userDialog: { visible: false, title: "" } })
               if (submitted) {

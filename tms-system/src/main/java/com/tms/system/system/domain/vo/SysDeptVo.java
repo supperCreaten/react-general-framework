@@ -18,6 +18,9 @@ public class SysDeptVo {
     /** 父部门ID */
     private Long parentId;
 
+    /** 父部门名称 */
+    private String parentName;
+
     /** 祖级列表 */
     private String ancestors;
 

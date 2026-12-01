@@ -14,6 +14,7 @@ export type PostDetail = {
   postName?: string
   postCode?: string
   deptId?: string | number
+  deptName?: string
   postSort?: number
   status?: string | number
   remark?: string
@@ -30,6 +31,7 @@ export type PostFormValues = {
   postName?: string
   postCode?: string
   deptId?: string
+  deptName?: string
   postSort?: number
   status?: string
   remark?: string

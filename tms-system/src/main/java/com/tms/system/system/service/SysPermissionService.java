@@ -45,7 +45,9 @@ public class SysPermissionService {
     public Set<String> getMenuPermission(SysUserVo user) {
         Set<String> perms = new HashSet<String>();
         if (user.isAdmin()) {
-            perms.add(Constants.ALL_PERMISSION);
+            // perms.add(Constants.ALL_PERMISSION);
+            // 超级管理员同时带上具体按钮标识，前端按 order&add 这种精确值判断
+            perms.addAll(menuService.selectMenuPerms());
         } else {
             List<SysRoleVo> roles = user.getRoles();
             if (!CollectionUtils.isEmpty(roles)) {

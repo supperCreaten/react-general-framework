@@ -4,6 +4,7 @@ import type { TablePageResult } from "@/interface/common"
 export interface UserDetail {
   nickName?: string
   deptId?: string | number
+  deptName?: string
   phone?: string
   phonenumber?: string
   email?: string
@@ -51,6 +52,7 @@ export type RoleUserConfig = TablePageResult<RoleUserRow> | RoleUserRow[]
 /** 部门详情 */
 export interface DeptDetail {
   parentId?: string | number
+  parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
@@ -64,6 +66,7 @@ export interface PostDetail {
   postName?: string
   postCode?: string
   deptId?: string | number
+  deptName?: string
   postSort?: number
   status?: string | number
   remark?: string
@@ -72,7 +75,8 @@ export interface PostDetail {
 /** 菜单详情 */
 export interface MenuDetail {
   parentId?: string | number
-  menuType?: number
+  parentName?: string
+  menuType?: string
   icon?: string
   menuName?: string
   orderNum?: number
@@ -145,6 +149,7 @@ export interface UserDialogState {
   title: string
   userId?: string
   defaultDeptId?: string
+  defaultDeptName?: string
 }
 
 export interface UserAuthDialogState {
@@ -178,6 +183,7 @@ export interface OptionItem {
 export interface UserFormValues {
   nickName?: string
   deptId?: string | number
+  deptName?: string
   phone?: string
   email?: string
   account?: string
@@ -201,6 +207,7 @@ export interface AddUserProps {
   title: string
   userId?: string
   defaultDeptId?: string
+  defaultDeptName?: string
   onClose: (changed?: boolean) => void
 }
 
@@ -251,10 +258,12 @@ export interface DeptDialogState {
   title: string
   deptId?: string
   parentId?: string
+  parentName?: string
 }
 
 export interface DeptFormValues {
   parentId?: string | number
+  parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
@@ -268,6 +277,7 @@ export interface AddDeptProps {
   title: string
   deptId?: string
   parentId?: string
+  parentName?: string
   onClose: (changed?: boolean) => void
 }
 
@@ -289,11 +299,13 @@ export interface MenuDialogState {
   title: string
   menuId?: string
   parentId?: string
+  parentName?: string
 }
 
 export interface MenuFormValues {
   parentId?: string | number
-  menuType?: number
+  parentName?: string
+  menuType?: string
   icon?: string
   menuName?: string
   orderNum?: number
@@ -310,6 +322,7 @@ export interface AddMenuProps {
   title: string
   menuId?: string
   parentId?: string
+  parentName?: string
   onClose: (changed?: boolean) => void
 }
 
@@ -333,6 +346,7 @@ export interface PostFormValues {
   postName?: string
   postCode?: string
   deptId?: string | number
+  deptName?: string
   postSort?: number
   status?: string | number
   remark?: string

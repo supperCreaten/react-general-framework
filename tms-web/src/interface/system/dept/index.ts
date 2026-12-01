@@ -9,6 +9,7 @@ export type DeptTreeNode = {
 /** 部门详情 */
 export type DeptDetail = {
   parentId?: string | number
+  parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
@@ -37,6 +38,7 @@ export type DeptRow = {
 /** 部门表单值 */
 export type DeptFormValues = {
   parentId?: string | number
+  parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
@@ -51,6 +53,7 @@ export type AddDeptProps = {
   title: string
   deptId?: string
   parentId?: string
+  parentName?: string
   onClose: (submitted?: boolean) => void
 }
 
@@ -60,4 +63,5 @@ export type DeptDialogState = {
   title: string
   deptId?: string
   parentId?: string
+  parentName?: string
 }

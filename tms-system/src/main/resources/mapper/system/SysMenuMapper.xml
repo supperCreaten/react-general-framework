@@ -31,6 +31,9 @@
                CASE WHEN keep_alive = 1 THEN '0' ELSE '1' END as is_cache,
                CAST(menu_type AS CHAR) as menu_type, hidden, status, is_del,
                ifnull(perms,'') as perms, icon, create_time,
+               CASE WHEN parent_id = 0 THEN '主类目'
+                    ELSE (select p.menu_name from sys_menu p where p.menu_id = sys_menu.parent_id limit 1)
+               END as parent_name,
                (select count(1) from sys_menu c where cast(c.parent_id as char) = cast(sys_menu.menu_id as char) and c.is_del = '0') > 0 as has_children
 		from sys_menu
     </sql>
@@ -102,7 +105,7 @@
 			 left join sys_user_role ur on rm.role_id = ur.role_id
 			 left join sys_role ro on ur.role_id = ro.role_id
 			 left join sys_user u on ur.user_id = u.user_id
-		where u.user_id = #{userId} and m.menu_type in ('0', '1', '3') and m.status = 0 and m.is_del = '0' AND ro.status = 0 and ro.is_del = '0'
+		where u.user_id = #{userId} and m.menu_type in ('0', '1', '2', '3') and m.status = 0 and m.is_del = '0' AND ro.status = 0 and ro.is_del = '0'
 		order by m.parent_id, m.order_num
 	</select>
 	

@@ -3,39 +3,24 @@ import { Card, Col, Form, InputNumber, Loading, Row, Switch, Tree } from "tdesig
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
-import type { FormConfig } from "@/interface"
-import type { MenuTreeNode } from "@/interface/menu"
-import type { RoleDetail, RoleMenuConfig } from "@/interface/system/role"
-import type {
-  AddRoleProps,
-  AddRoleState,
-  RoleFormValues,
-} from "@/interface/system/role"
+import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig, MenuTreeNode } from "@/interface"
 import { showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 
-export type { AddRoleProps }
+export type { AddRoleProps } from "@/interface"
 
-/** 将树选中键规范为菜单 ID 字符串数组 */
 function toMenuIds(keys: Array<string | number>): string[] {
   return keys.map((k) => String(k)).filter(Boolean)
 }
 
-/** 将角色详情映射为表单初始值 */
-function mapDetailToForm(data?: RoleDetail): RoleFormValues {
-  return {
-    roleCode: data?.roleCode,
-    roleKey: data?.roleKey,
-    roleName: data?.roleName,
-    status: data?.status === 0 || data?.status === "0",
-    roleSort: data?.roleSort ?? data?.orderNum ?? 0,
-    remark: data?.remark,
-  }
+type AddRoleState = AddRoleStateBase & {
+  treeLoading: boolean
+  submitting: boolean
 }
 
 const initialAddRoleState: AddRoleState = {
-  treeData: [],
-  selectedMenuKeys: [],
+  menuTree: [],
+  checkedKeys: [],
   treeLoading: false,
   loading: false,
   submitting: false,
@@ -49,7 +34,7 @@ export default function AddRole(props: AddRoleProps) {
   const { visible, title, roleId, onClose } = props
   const [form] = Form.useForm()
   const [state, dispatch] = useReducer(addRoleReducer, initialAddRoleState)
-  const { treeData, selectedMenuKeys, treeLoading, loading, submitting } = state
+  const { menuTree, checkedKeys, treeLoading, loading, submitting } = state
   const isEdit = title === "修改角色"
 
   const formConfig = useMemo(
@@ -58,7 +43,9 @@ export default function AddRole(props: AddRoleProps) {
         label: "角色编码",
         name: "roleCode",
         colProps: { span: 12 },
-        component: <InputText disabled placeholder={isEdit ? "角色编码" : "保存后自动生成数字编号"} />,
+        component: (
+          <InputText disabled placeholder={isEdit ? "角色编码" : "保存后自动生成数字编号"} />
+        ),
       },
       {
         label: "权限字符",
@@ -99,8 +86,8 @@ export default function AddRole(props: AddRoleProps) {
   const loadMenuTree = useCallback(async () => {
     dispatch({ treeLoading: true })
     try {
-      const res = await api.getMenus<MenuTreeNode[]>()
-      dispatch({ treeData: Array.isArray(res) ? res : [] })
+      const res = await api.getMenus()
+      dispatch({ menuTree: Array.isArray(res) ? (res as MenuTreeNode[]) : [] })
     } finally {
       dispatch({ treeLoading: false })
     }
@@ -109,11 +96,10 @@ export default function AddRole(props: AddRoleProps) {
   const loadMenuConfig = useCallback(async () => {
     if (!roleId) return
     try {
-      const data = await api.getMenuConfig<RoleMenuConfig>({ roleId })
-      const { checkedKeys = [] } = data || {}
-      dispatch({ selectedMenuKeys: checkedKeys.map((id) => String(id)) })
+      const res = (await api.getMenuConfig({ roleId })) || {}
+      dispatch({ checkedKeys: (res.checkedKeys ?? []).map((id) => String(id)) })
     } catch {
-      dispatch({ selectedMenuKeys: [] })
+      dispatch({ checkedKeys: [] })
     }
   }, [roleId])
 
@@ -126,8 +112,15 @@ export default function AddRole(props: AddRoleProps) {
         form.reset()
         form.setFieldsValue({ status: true, roleSort: 0 })
         if (!isEdit || !roleId) return
-        const data = await api.getRoleDetail<RoleDetail>({ roleId })
-        form.setFieldsValue(mapDetailToForm(data || {}))
+        const data = (await api.getRoleDetail({ roleId })) || {}
+        form.setFieldsValue({
+          roleCode: data.roleCode,
+          roleKey: data.roleKey,
+          roleName: data.roleName,
+          status: data.status === 0 || data.status === "0",
+          roleSort: data.roleSort ?? data.orderNum ?? 0,
+          remark: data.remark,
+        })
         await loadMenuConfig()
       } finally {
         dispatch({ loading: false })
@@ -136,11 +129,10 @@ export default function AddRole(props: AddRoleProps) {
     void init()
   }, [visible, roleId, isEdit, form, loadMenuTree, loadMenuConfig])
 
-  /** 校验并提交新增/修改角色及菜单权限 */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return
-    if (!selectedMenuKeys.length) {
+    if (!checkedKeys.length) {
       showMessage("请选择菜单权限", "warning")
       return
     }
@@ -160,14 +152,14 @@ export default function AddRole(props: AddRoleProps) {
         status: values.status ? "0" : "1",
         roleSort: values.roleSort ?? 0,
         remark: values.remark ?? "",
-        menuIds: toMenuIds(selectedMenuKeys),
+        menuIds: toMenuIds(checkedKeys),
       }
       if (isEdit) {
         // 编辑不改角色编码，权限字符随表单提交
-        await api.updateRole<void>({ ...params, roleId })
+        await api.updateRole({ ...params, roleId })
       } else {
         // 新增不传 roleCode，由后端自动生成数字编号
-        await api.insertRole<void>(params)
+        await api.insertRole(params)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)
@@ -197,13 +189,13 @@ export default function AddRole(props: AddRoleProps) {
               <Loading loading={treeLoading}>
                 <div className="h-80 overflow-auto rounded border border-(--td-component-border) bg-(--td-bg-color-container) p-2">
                   <Tree
-                    data={treeData}
+                    data={menuTree}
                     checkable
-                    expandAll
-                    value={selectedMenuKeys}
+                    expandLevel={1}
+                    value={checkedKeys}
                     keys={{ label: "menuName", value: "menuId", children: "children" }}
                     valueMode="all"
-                    onChange={(value) => dispatch({ selectedMenuKeys: value as Array<string | number> })}
+                    onChange={(value) => dispatch({ checkedKeys: value as Array<string | number> })}
                   />
                 </div>
               </Loading>

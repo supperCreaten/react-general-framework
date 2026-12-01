@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
 import api from "@/api"
@@ -6,18 +7,24 @@ import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
-import type { FormConfig } from "@/interface"
+import type { FormConfig, MenuDialogState, MenuRow } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import InputText from "@/components/InputText"
 import AddMenu from "./components/AddMenu"
 import { renderMenuIcon } from "./components/renderMenuIcon"
 import { MENU_TYPE_LABEL } from "./constants"
-import type { MenuRow } from "@/interface/menu"
-import type { MenuDialogState } from "@/interface/menu"
 
-/** 规范化菜单树（统一 menuId 为字符串） */
-function normalizeMenuTree(list: MenuRow[] = []): MenuRow[] {
+type MenuTableRow = MenuRow & {
+  icon?: string
+  perms?: string
+  createBy?: string
+  updateBy?: string
+  updateTime?: string
+  hasChildren?: boolean
+}
+
+function normalizeMenuTree(list: MenuTableRow[] = []): MenuTableRow[] {
   return list.map((item) => {
     const children = Array.isArray(item.children) && item.children.length ? normalizeMenuTree(item.children) : undefined
     return {
@@ -28,16 +35,16 @@ function normalizeMenuTree(list: MenuRow[] = []): MenuRow[] {
   })
 }
 
-/** 将菜单行转为懒加载子节点占位 */
-function toLazyMenuRows(list: MenuRow[] = []): MenuRow[] {
-  return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "menuId" }) as unknown as MenuRow[]
+function toLazyMenuRows(list: MenuTableRow[] = []): MenuTableRow[] {
+  return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "menuId" }) as unknown as MenuTableRow[]
 }
 
 export default function MenuPage() {
   const searchRef = useRef<SearchBoxRef>(null)
-  const tableRef = useRef<BasicTableRef<MenuRow>>(null)
+  const tableRef = useRef<BasicTableRef<MenuTableRow>>(null)
   const loadingChildrenRef = useRef<Set<string>>(new Set())
   const [dialog, setDialog] = useState<MenuDialogState>({ visible: false, title: "" })
+  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -63,7 +70,7 @@ export default function MenuPage() {
     [],
   )
 
-  const columns = useMemo<TableProps<MenuRow>["columns"]>(
+  const columns = useMemo<TableProps<MenuTableRow>["columns"]>(
     () => [
       {
         title: "菜单名称",
@@ -127,19 +134,27 @@ export default function MenuPage() {
               {
                 key: "edit",
                 label: "修改",
+                visible: permissions.includes("system&menu&edit"),
                 onClick: () =>
                   setDialog({ visible: true, title: "修改菜单", menuId: String(row.menuId) }),
               },
               {
                 key: "add",
                 label: "新增",
+                visible: permissions.includes("system&menu&add"),
                 onClick: () =>
-                  setDialog({ visible: true, title: "新增菜单", menuId: String(row.menuId) }),
+                  setDialog({
+                    visible: true,
+                    title: "新增菜单",
+                    menuId: String(row.menuId),
+                    parentName: row.menuName,
+                  }),
               },
               {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
+                visible: permissions.includes("system&menu&delete"),
                 onClick: () => handleDelete(row),
               },
             ]}
@@ -147,23 +162,21 @@ export default function MenuPage() {
         ),
       },
     ],
-    [],
+    [permissions],
   )
 
-  /** 按搜索条件刷新菜单表格 */
   const handleSearch = () => {
     loadingChildrenRef.current.clear()
     void tableRef.current?.refresh({ resetCurrent: true })
   }
 
-  /** 删除菜单项（含确认框） */
-  const handleDelete = (row: MenuRow) => {
+  const handleDelete = (row: MenuTableRow) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
       body: `是否确认删除名称为「${row.menuName}」的数据项？`,
       onConfirm: async () => {
         try {
-          await api.deleteMenu<void>({ menuId: row.menuId })
+          await api.deleteMenu({ menuId: row.menuId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           loadingChildrenRef.current.clear()
@@ -176,18 +189,18 @@ export default function MenuPage() {
     })
   }
 
-  const loadChildMenus = async (row: MenuRow) => {
+  const loadChildMenus = async (row: MenuTableRow) => {
     const key = String(row.menuId)
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
     loadingChildrenRef.current.add(key)
     try {
       const search = getParams(searchRef.current?.getFieldsValue(true) ?? {})
-      const data = await api.getMenus<MenuRow[]>({
+      const data = await api.getMenus({
         ...search,
         lazy: true,
         parentId: row.menuId,
       })
-      const children = toLazyMenuRows(Array.isArray(data) ? data : [])
+      const children = toLazyMenuRows(Array.isArray(data) ? (data as MenuTableRow[]) : [])
       tableRef.current?.getTable()?.appendTo(row.menuId, children as never)
     } finally {
       loadingChildrenRef.current.delete(key)
@@ -200,18 +213,20 @@ export default function MenuPage() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        <Button
-          theme="primary"
-          icon={<AddIcon />}
-          onClick={() => {
-            setDialog({ visible: true, title: "新增菜单" })
-          }}
-        >
-          新增
-        </Button>
+        {permissions.includes("system&menu&add") && (
+          <Button
+            theme="primary"
+            icon={<AddIcon />}
+            onClick={() => {
+              setDialog({ visible: true, title: "新增菜单" })
+            }}
+          >
+            新增
+          </Button>
+        )}
       </TableSection.ToolbarRight>
       <TableSection.Content>
-        <BasicTable<MenuRow>
+        <BasicTable<MenuTableRow>
           ref={tableRef}
           rowKey="menuId"
           columns={columns}
@@ -219,12 +234,12 @@ export default function MenuPage() {
           request={async (params) => {
             const keyword = String(params.menuName ?? "").trim()
             if (keyword) {
-              const data = await api.getMenus<MenuRow[]>(params)
-              const rows = normalizeMenuTree(Array.isArray(data) ? data : [])
+              const data = await api.getMenus(params)
+              const rows = normalizeMenuTree(Array.isArray(data) ? (data as MenuTableRow[]) : [])
               return { rows, total: rows.length }
             }
-            const data = await api.getMenus<MenuRow[]>({ ...params, lazy: true, parentId: 0 })
-            const rows = toLazyMenuRows(Array.isArray(data) ? data : [])
+            const data = await api.getMenus({ ...params, lazy: true, parentId: 0 })
+            const rows = toLazyMenuRows(Array.isArray(data) ? (data as MenuTableRow[]) : [])
             return { rows, total: rows.length }
           }}
           searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
@@ -247,6 +262,7 @@ export default function MenuPage() {
             visible={dialog.visible}
             title={dialog.title}
             menuId={dialog.menuId}
+            parentName={dialog.parentName}
             onClose={(submitted) => {
               setDialog({ visible: false, title: "" })
               if (submitted) {

@@ -6,15 +6,25 @@ import api from "@/api";
 import { aesEncrypt } from "@/utils/auth";
 import { showMessage } from "@/utils/methods";
 import InputText from "@/components/InputText";
-import type { ChangePasswordFormProps, ChangePasswordFormValues } from "@/interface/login";
 import PasswordStrengthHint from "./PasswordStrengthHint";
+import type { ChangePasswordFormProps, ChangePasswordFormValues } from "@/interface";
+
+export type { ChangePasswordFormProps, ChangePasswordFormValues } from "@/interface";
 
 const { FormItem } = Form;
+
+type FormInstance = ReturnType<typeof Form.useForm>[0];
+
+/** 强度提示内聚 watch，避免整表随密码输入重渲 */
+function LoginPasswordStrengthHelp({ form }: { form: FormInstance }) {
+  const password = (Form.useWatch("password", form) as string) || "";
+  if (!password) return null;
+  return <PasswordStrengthHint password={password} />;
+}
 
 export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordFormProps) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const password = (Form.useWatch("password", form) as string) || "";
 
   const rules: FormRules<ChangePasswordFormValues> = {
     account: [{ required: true, message: "请输入账号", type: "error" }],
@@ -42,7 +52,7 @@ export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordForm
 
     setLoading(true);
     try {
-      await api.changePassword<void>({
+      await api.changePassword({
         account: aesEncrypt(account),
         password: aesEncrypt(nextPassword),
       });
@@ -85,7 +95,7 @@ export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordForm
       <FormItem
         label="新密码"
         name="password"
-        help={password ? <PasswordStrengthHint password={password} /> : null}
+        help={<LoginPasswordStrengthHelp form={form} />}
       >
         <InputText
           type="password"

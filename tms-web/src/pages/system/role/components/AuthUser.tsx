@@ -5,19 +5,16 @@ import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
-import type { FormConfig } from "@/interface"
-import type { RoleUserConfig } from "@/interface/system/role"
-import type { AuthUserRow } from "@/interface/system/user"
-import type { AuthUserProps } from "@/interface/system/role"
+import type { AuthUserProps, FormConfig, RoleUserRow } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 
-export type { AuthUserProps }
+export type { AuthUserProps } from "@/interface"
 
 export default function AuthUser(props: AuthUserProps) {
   const { visible, roleId, roleName, onClose } = props
   const searchRef = useRef<SearchBoxRef>(null)
-  const tableRef = useRef<BasicTableRef<AuthUserRow>>(null)
+  const tableRef = useRef<BasicTableRef<RoleUserRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
   const [saving, setSaving] = useState(false)
 
@@ -37,7 +34,7 @@ export default function AuthUser(props: AuthUserProps) {
     [],
   )
 
-  const columns = useMemo<TableProps<AuthUserRow>["columns"]>(
+  const columns = useMemo<TableProps<RoleUserRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 48 },
       { title: "账号", colKey: "userName", ellipsis: true, cell: ({ row }) => row.userName || row.account || "-" },
@@ -49,9 +46,9 @@ export default function AuthUser(props: AuthUserProps) {
   const loadSelectedUsers = useCallback(async () => {
     if (!roleId) return
     try {
-      const data = await api.getUserConfig<RoleUserConfig>({ roleId })
-      const { rows = [] } = data || {}
-      setSelectedKeys((Array.isArray(rows) ? rows : []).map((item) => String(item.userId)))
+      const res = (await api.getUserConfig({ roleId })) || { rows: [] }
+      const rows = Array.isArray(res) ? res : Array.isArray(res.rows) ? res.rows : []
+      setSelectedKeys(rows.map((item) => String(item.userId)))
     } catch {
       setSelectedKeys([])
     }
@@ -62,7 +59,6 @@ export default function AuthUser(props: AuthUserProps) {
     void loadSelectedUsers()
   }, [visible, loadSelectedUsers])
 
-  /** 保存角色与用户的关联关系 */
   const handleSave = async () => {
     if (!selectedKeys.length) {
       showMessage("请选择用户", "warning")
@@ -70,7 +66,7 @@ export default function AuthUser(props: AuthUserProps) {
     }
     setSaving(true)
     try {
-      await api.setUserConfig<void>({
+      await api.setUserConfig({
         roleId,
         userList: selectedKeys,
       })
@@ -88,7 +84,7 @@ export default function AuthUser(props: AuthUserProps) {
       width={760}
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={() => onClose()}>
             取消
           </Button>
           <Button theme="primary" icon={<SaveIcon />} loading={saving} onClick={() => void handleSave()}>
@@ -96,7 +92,7 @@ export default function AuthUser(props: AuthUserProps) {
           </Button>
         </>
       }
-      onClose={onClose}
+      onClose={() => onClose()}
     >
       <div className="flex flex-col gap-3">
         <SearchBox
@@ -106,11 +102,11 @@ export default function AuthUser(props: AuthUserProps) {
           onSearch={() => void tableRef.current?.refresh({ resetCurrent: true })}
         />
         <div className="h-105">
-          <BasicTable<AuthUserRow>
+          <BasicTable<RoleUserRow>
             ref={tableRef}
             rowKey="userId"
             columns={columns}
-            request={api.getUserList<AuthUserRow>}
+            request={api.getUserList}
             searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
             tableProps={{
               size: "small",

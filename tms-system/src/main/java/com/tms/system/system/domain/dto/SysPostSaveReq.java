@@ -31,6 +31,9 @@ public class SysPostSaveReq extends BaseEntity {
     /** 部门ID */
     private Long deptId;
 
+    /** 部门名称。与 deptId 一起提交，落库以 deptId 为准 */
+    private String deptName;
+
     /** 岗位排序 */
     @NotNull(message = "显示顺序不能为空")
     private Integer postSort;

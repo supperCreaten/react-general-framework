@@ -1,56 +1,54 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { Form, InputNumber, Radio, TreeSelect, type TreeSelectProps } from "tdesign-react"
+import { memo, useCallback, useEffect, useMemo, useState } from "react"
+import { Form, InputNumber, Radio } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
+import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
-import type { FormConfig } from "@/interface"
-import type { DeptDetail, DeptTreeNode } from "@/interface/system/dept"
-import type { AddDeptProps, DeptFormValues } from "@/interface/system/dept"
+import type {
+  AddDeptProps,
+  DeptDetail,
+  DeptFormValues,
+  DeptTreeNode,
+  FormConfig,
+} from "@/interface"
 import { showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import InputText from "@/components/InputText"
 
-export type { AddDeptProps }
+export type { DeptTreeNode } from "@/interface"
 
 const STATUS_OPTIONS = [
   { label: "正常", value: "0" },
   { label: "停用", value: "1" },
 ]
 
+const ROOT_DEPT_TREE: DeptTreeNode[] = [{ deptId: "0", deptName: "主类目", children: true }]
+
 const initialValues: DeptFormValues = {
   parentId: "0",
+  parentName: "主类目",
   orderNum: 0,
   status: "0",
 }
 
-/** 将选项值转为字符串，空值用 fallback */
 function asOptionValue(value?: string | number, fallback = "0") {
   return value == null || value === "" ? fallback : `${value}`
 }
 
-/**
- * 将部门树转为懒加载节点
- * @param list 原始部门节点
- */
 function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
-  return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "deptId" }) as DeptTreeNode[]
+  return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-/** 按父节点懒加载子部门 */
 async function loadDeptChildren(parentId: string | number) {
-  const data = await api.getDepts<DeptTreeNode[]>({ lazy: true, parentId })
-  return toLazyDeptNodes(Array.isArray(data) ? data : [])
+  const data = await api.getDepts({ lazy: true, parentId })
+  return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
-/** 在部门树根上插入「主类目」节点 */
-function buildParentTreeData(list: DeptTreeNode[] = []): DeptTreeNode[] {
-  return [{ deptId: "0", deptName: "主类目", children: list.length ? list : true }]
-}
-
-/** 将部门详情映射为表单初始值 */
 function mapDetailToForm(data?: DeptDetail): DeptFormValues {
+  const parentId = data?.parentId != null && data.parentId !== "" ? String(data.parentId) : "0"
   return {
-    parentId: data?.parentId != null && data.parentId !== "" ? String(data.parentId) : "0",
+    parentId,
+    parentName: data?.parentName || (parentId === "0" ? "主类目" : ""),
     deptName: data?.deptName,
     orderNum: data?.orderNum ?? 0,
     leader: data?.leader || undefined,
@@ -60,33 +58,46 @@ function mapDetailToForm(data?: DeptDetail): DeptFormValues {
   }
 }
 
+/** 独立读 parentId，避免整份 formConfig 因 parentId 变化重建 TreeSelect */
+const ParentDeptSelect = memo(function ParentDeptSelect({
+  form,
+  loadChildren,
+}: {
+  form: ReturnType<typeof Form.useForm>[0]
+  loadChildren: (parentId: string | number) => Promise<DeptTreeNode[]>
+}) {
+  const parentId = Form.useWatch("parentId", form) as string | undefined
+  return (
+    <LazyNameTreeSelect
+      nodeId={parentId}
+      onNodeId={(id) => form.setFieldsValue({ parentId: id })}
+      data={ROOT_DEPT_TREE as never}
+      idKey="deptId"
+      nameKey="deptName"
+      loadChildren={loadChildren}
+      placeholder="选择上级部门"
+    />
+  )
+})
+
+export type { AddDeptProps } from "@/interface"
+
 export default function AddDept(props: AddDeptProps) {
-  const { visible, title, deptId, parentId, onClose } = props
+  const { visible, title, deptId, parentId, parentName, onClose } = props
   const [form] = Form.useForm()
-  const [treeData, setTreeData] = useState<DeptTreeNode[]>([])
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = Boolean(deptId) && title.includes("修改")
+
+  const loadChildren = useCallback((id: string | number) => loadDeptChildren(id), [])
 
   const formConfig = useMemo(
     (): FormConfig[] => [
       {
         label: "上级部门",
-        name: "parentId",
+        name: "parentName",
         colProps: { span: 12 },
-        component: (
-          <TreeSelect
-            clearable
-            filterable
-            placeholder="选择上级部门"
-            data={treeData as TreeSelectProps["data"]}
-            keys={{ label: "deptName", value: "deptId", children: "children" }}
-            treeProps={{
-              load: async (node) => loadDeptChildren(node.value as string | number),
-            }}
-            popupProps={{ overlayInnerStyle: { maxHeight: 360 } }}
-          />
-        ),
+        component: <ParentDeptSelect form={form} loadChildren={loadChildren} />,
       },
       {
         label: "部门名称",
@@ -127,40 +138,29 @@ export default function AddDept(props: AddDeptProps) {
         component: <Radio.Group options={STATUS_OPTIONS} />,
       },
     ],
-    [treeData],
+    [form, loadChildren],
   )
-
-  const loadTreeData = useCallback(async () => {
-    try {
-      const list = await loadDeptChildren(0)
-      setTreeData(buildParentTreeData(list))
-    } catch {
-      setTreeData(buildParentTreeData())
-    }
-  }, [])
 
   useEffect(() => {
     if (!visible) return
     const init = async () => {
       setLoading(true)
       try {
-        await loadTreeData()
         form.reset()
         form.setFieldsValue({ ...initialValues })
         if (parentId && !isEdit) {
-          form.setFieldsValue({ parentId })
+          form.setFieldsValue({ parentId, parentName: parentName || "" })
         }
         if (!isEdit || !deptId) return
-        const data = await api.getDeptDetail<DeptDetail>({ deptId })
+        const data = await api.getDeptDetail({ deptId })
         form.setFieldsValue(mapDetailToForm(data || {}))
       } finally {
         setLoading(false)
       }
     }
     void init()
-  }, [visible, deptId, parentId, title, isEdit, form, loadTreeData])
+  }, [visible, deptId, parentId, parentName, title, isEdit, form])
 
-  /** 校验并提交新增/修改部门 */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return
@@ -170,6 +170,7 @@ export default function AddDept(props: AddDeptProps) {
       const payload: Record<string, unknown> = {
         ...(isEdit && deptId ? { deptId } : {}),
         parentId: values.parentId ?? "0",
+        parentName: values.parentName ?? "主类目",
         deptName: values.deptName,
         orderNum: values.orderNum ?? 0,
         leader: values.leader ?? "",
@@ -178,9 +179,9 @@ export default function AddDept(props: AddDeptProps) {
         status: values.status ?? "0",
       }
       if (isEdit) {
-        await api.updateDept<void>(payload)
+        await api.updateDept(payload)
       } else {
-        await api.insertDept<void>(payload)
+        await api.insertDept(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

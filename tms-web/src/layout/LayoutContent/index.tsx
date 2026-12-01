@@ -29,8 +29,8 @@ export default function LayoutContent() {
   const { tabbarEnable, transitionName, transitionEnable, transitionLoading } = useSelector(
     (state: RootState) => state.preferences,
   );
-  /** 过渡过长会体感「菜单跳转卡顿」；120ms 足够有动画且切换更跟手 */
-  const keepaliveDuration = 300;
+  /** 过渡过长会体感「菜单跳转卡顿」；150ms 有动画且切换更跟手 */
+  const keepaliveDuration = 150;
   const destroyTimerRef = useRef<number | null>(null);
   const keepaliveCacheClass = transitionEnable ? `keepalive-${transitionName}` : undefined;
   const isRefresh = useSelector((state: RootState) => state.tab.isRefresh);

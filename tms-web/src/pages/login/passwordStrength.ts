@@ -1,6 +1,6 @@
-import type { PasswordStrengthLevel, PasswordStrengthResult } from "@/interface/login";
+import type { PasswordStrengthLevel, PasswordStrengthResult } from "@/interface";
 
-export type { PasswordStrengthLevel, PasswordStrengthResult };
+export type { PasswordStrengthLevel, PasswordStrengthResult } from "@/interface";
 
 const LEVEL_META: Record<
   Exclude<PasswordStrengthLevel, "empty">,
@@ -11,7 +11,6 @@ const LEVEL_META: Record<
   strong: { label: "强", percent: 100 },
 };
 
-/** 根据规则计算密码强度等级、得分与改进提示 */
 export function getPasswordStrength(password: string): PasswordStrengthResult {
   const value = password ?? "";
   if (!value) {

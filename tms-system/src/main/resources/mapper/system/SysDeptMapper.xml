@@ -7,6 +7,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<resultMap type="com.tms.system.system.domain.vo.SysDeptVo" id="SysDeptResult">
 		<id     property="deptId"     column="dept_id"     />
 		<result property="parentId"   column="parent_id"   />
+		<result property="parentName" column="parent_name" />
 		<result property="ancestors"  column="ancestors"   />
 		<result property="deptName"   column="dept_name"   />
 		<result property="orderNum"   column="order_num"   />
@@ -26,6 +27,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<sql id="selectDeptVo">
         select d.dept_id, d.parent_id, ifnull(d.ancestors, '0') as ancestors, d.dept_name, d.order_num, d.leader, d.phone, d.email,
                d.status, d.is_del, d.create_by, d.create_time, d.update_by, d.update_time,
+               CASE WHEN d.parent_id = 0 THEN '主类目'
+                    ELSE (select p.dept_name from sys_dept p where p.dept_id = d.parent_id limit 1)
+               END as parent_name,
                (select count(1) from sys_dept c where cast(c.parent_id as char) = cast(d.dept_id as char) and c.is_del = '0') > 0 as has_children
         from sys_dept d
     </sql>

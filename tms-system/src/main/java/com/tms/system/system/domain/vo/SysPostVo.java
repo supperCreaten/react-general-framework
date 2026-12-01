@@ -21,6 +21,9 @@ public class SysPostVo {
     /** 部门ID */
     private Long deptId;
 
+    /** 部门名称 */
+    private String deptName;
+
     /** 岗位排序 */
     private Integer postSort;
 

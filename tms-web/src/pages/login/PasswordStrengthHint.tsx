@@ -1,4 +1,4 @@
-import type { PasswordStrengthHintProps } from "@/interface/login";
+import type { PasswordStrengthHintProps } from "@/interface";
 import { getPasswordStrength } from "./passwordStrength";
 
 export default function PasswordStrengthHint({ password = "" }: PasswordStrengthHintProps) {

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Switch, type TableProps } from "tdesign-react"
 import { UserAddIcon } from "tdesign-icons-react"
 import api from "@/api"
@@ -6,19 +7,24 @@ import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
-import type { FormConfig } from "@/interface"
-import type { RoleRow } from "@/interface/system/role"
-import type { RoleAuthDialogState, RoleDialogState } from "@/interface/system/role"
+import type { FormConfig, RoleAuthDialogState, RoleDialogState, RoleRow } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import AddRole from "./components/AddRole"
 import AuthUser from "./components/AuthUser"
 
+type RoleTableRow = RoleRow & {
+  roleCode?: string
+  userCount?: number
+  createBy?: string
+}
+
 export default function RolePage() {
   const searchRef = useRef<SearchBoxRef>(null)
-  const tableRef = useRef<BasicTableRef<RoleRow>>(null)
+  const tableRef = useRef<BasicTableRef<RoleTableRow>>(null)
   const [roleDialog, setRoleDialog] = useState<RoleDialogState>({ visible: false, title: "" })
   const [authDialog, setAuthDialog] = useState<RoleAuthDialogState>({ visible: false })
+  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -50,7 +56,7 @@ export default function RolePage() {
     [],
   )
 
-  const columns = useMemo<TableProps<RoleRow>["columns"]>(
+  const columns = useMemo<TableProps<RoleTableRow>["columns"]>(
     () => [
       {
         title: "角色编码",
@@ -93,7 +99,7 @@ export default function RolePage() {
             value={String(row.status) === "0"}
             onChange={async (checked) => {
               try {
-                await api.updateRoleStatus<void>({ roleId: row.roleId, status: checked ? "0" : "1" })
+                await api.updateRoleStatus({ roleId: row.roleId, status: checked ? "0" : "1" })
                 showMessage("修改状态成功", "success")
                 void tableRef.current?.refresh()
               } catch {
@@ -117,12 +123,14 @@ export default function RolePage() {
               {
                 key: "edit",
                 label: "修改",
+                visible: permissions.includes("system&role&edit"),
                 onClick: () =>
                   setRoleDialog({ visible: true, title: "修改角色", roleId: String(row.roleId) }),
               },
               {
                 key: "authUser",
                 label: "分配用户",
+                visible: permissions.includes("system&role&authUser"),
                 onClick: () =>
                   setAuthDialog({
                     visible: true,
@@ -134,6 +142,7 @@ export default function RolePage() {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
+                visible: permissions.includes("system&role&delete"),
                 onClick: () => handleDelete(row),
               },
             ]}
@@ -141,22 +150,20 @@ export default function RolePage() {
         ),
       },
     ],
-    [],
+    [permissions],
   )
 
-  /** 按搜索条件刷新角色表格 */
   const handleSearch = () => {
     void tableRef.current?.refresh({ resetCurrent: true })
   }
 
-  /** 删除单条角色（含确认框） */
-  const handleDelete = (row: RoleRow) => {
+  const handleDelete = (row: RoleTableRow) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
       body: `确定删除角色「${row.roleName}」吗？`,
       onConfirm: async () => {
         try {
-          await api.deleteRole<void>({ roleId: row.roleId })
+          await api.deleteRole({ roleId: row.roleId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           void tableRef.current?.refresh()
@@ -174,20 +181,22 @@ export default function RolePage() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        <Button
-          theme="primary"
-          icon={<UserAddIcon />}
-          onClick={() => setRoleDialog({ visible: true, title: "新增角色" })}
-        >
-          新增
-        </Button>
+        {permissions.includes("system&role&add") && (
+          <Button
+            theme="primary"
+            icon={<UserAddIcon />}
+            onClick={() => setRoleDialog({ visible: true, title: "新增角色" })}
+          >
+            新增
+          </Button>
+        )}
       </TableSection.ToolbarRight>
       <TableSection.Content>
-        <BasicTable<RoleRow>
+        <BasicTable<RoleTableRow>
           ref={tableRef}
           rowKey="roleId"
           columns={columns}
-          request={api.getRoleList<RoleRow>}
+          request={api.getRoleList}
           searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
           tableProps={{ tableLayout: "auto" }}
         />

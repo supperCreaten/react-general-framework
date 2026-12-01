@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
 import api from "@/api"
@@ -6,16 +7,23 @@ import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
-import type { FormConfig } from "@/interface"
+import type { DeptDialogState, DeptRow, FormConfig } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import InputText from "@/components/InputText"
 import AddDept from "./components/AddDept"
-import type { DeptRow } from "@/interface/system/dept"
-import type { DeptDialogState } from "@/interface/system/dept"
+
+type DeptTableRow = DeptRow & {
+  parentId?: string | number
+  leader?: string
+  phone?: string
+  email?: string
+  createBy?: string
+  hasChildren?: boolean
+}
 
 /** 完整树（搜索场景） */
-function normalizeDeptTree(list: DeptRow[] = []): DeptRow[] {
+function normalizeDeptTree(list: DeptTableRow[] = []): DeptTableRow[] {
   return list.map((item) => {
     const children = Array.isArray(item.children) && item.children.length ? normalizeDeptTree(item.children) : undefined
     return {
@@ -28,15 +36,16 @@ function normalizeDeptTree(list: DeptRow[] = []): DeptRow[] {
 }
 
 /** 懒加载节点：有子级时 children=true（运行时标记） */
-function toLazyDeptRows(list: DeptRow[] = []): DeptRow[] {
-  return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptRow[]
+function toLazyDeptTableRows(list: DeptTableRow[] = []): DeptTableRow[] {
+  return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTableRow[]
 }
 
 export default function DeptPage() {
   const searchRef = useRef<SearchBoxRef>(null)
-  const tableRef = useRef<BasicTableRef<DeptRow>>(null)
+  const tableRef = useRef<BasicTableRef<DeptTableRow>>(null)
   const loadingChildrenRef = useRef<Set<string>>(new Set())
   const [dialog, setDialog] = useState<DeptDialogState>({ visible: false, title: "" })
+  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -63,7 +72,7 @@ export default function DeptPage() {
     [],
   )
 
-  const columns = useMemo<TableProps<DeptRow>["columns"]>(
+  const columns = useMemo<TableProps<DeptTableRow>["columns"]>(
     () => [
       {
         title: "部门名称",
@@ -104,23 +113,27 @@ export default function DeptPage() {
               {
                 key: "edit",
                 label: "修改",
+                visible: permissions.includes("system&dept&edit"),
                 onClick: () =>
                   setDialog({ visible: true, title: "修改部门", deptId: String(row.deptId) }),
               },
               {
                 key: "add",
                 label: "新增",
+                visible: permissions.includes("system&dept&add"),
                 onClick: () =>
                   setDialog({
                     visible: true,
                     title: "添加部门",
                     parentId: String(row.deptId),
+                    parentName: row.deptName,
                   }),
               },
               {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
+                visible: permissions.includes("system&dept&delete"),
                 onClick: () => handleDelete(row),
               },
             ]}
@@ -128,7 +141,7 @@ export default function DeptPage() {
         ),
       },
     ],
-    [],
+    [permissions],
   )
 
   const handleSearch = () => {
@@ -136,13 +149,13 @@ export default function DeptPage() {
     void tableRef.current?.refresh({ resetCurrent: true })
   }
 
-  const handleDelete = (row: DeptRow) => {
+  const handleDelete = (row: DeptTableRow) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
       body: `是否确认删除名称为「${row.deptName}」的数据项？`,
       onConfirm: async () => {
         try {
-          await api.deleteDept<void>({ deptId: row.deptId })
+          await api.deleteDept({ deptId: row.deptId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           loadingChildrenRef.current.clear()
@@ -155,18 +168,18 @@ export default function DeptPage() {
     })
   }
 
-  const loadChildDepts = async (row: DeptRow) => {
+  const loadChildDepts = async (row: DeptTableRow) => {
     const key = String(row.deptId)
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
     loadingChildrenRef.current.add(key)
     try {
       const search = getParams(searchRef.current?.getFieldsValue(true) ?? {})
-      const data = await api.getDepts<DeptRow[]>({
+      const data = await api.getDepts({
         ...search,
         lazy: true,
         parentId: row.deptId,
       })
-      const children = toLazyDeptRows(Array.isArray(data) ? data : [])
+      const children = toLazyDeptTableRows(Array.isArray(data) ? (data as DeptTableRow[]) : [])
       tableRef.current?.getTable()?.appendTo(row.deptId, children as never)
     } finally {
       loadingChildrenRef.current.delete(key)
@@ -179,16 +192,18 @@ export default function DeptPage() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        <Button
-          theme="primary"
-          icon={<AddIcon />}
-          onClick={() => setDialog({ visible: true, title: "添加部门" })}
-        >
-          新增
-        </Button>
+        {permissions.includes("system&dept&add") && (
+          <Button
+            theme="primary"
+            icon={<AddIcon />}
+            onClick={() => setDialog({ visible: true, title: "添加部门" })}
+          >
+            新增
+          </Button>
+        )}
       </TableSection.ToolbarRight>
       <TableSection.Content>
-        <BasicTable<DeptRow>
+        <BasicTable<DeptTableRow>
           ref={tableRef}
           rowKey="deptId"
           columns={columns}
@@ -196,12 +211,12 @@ export default function DeptPage() {
           request={async (params) => {
             const keyword = String(params.deptName ?? "").trim()
             if (keyword) {
-              const data = await api.getDepts<DeptRow[]>(params)
-              const rows = normalizeDeptTree(Array.isArray(data) ? data : [])
+              const data = await api.getDepts(params)
+              const rows = normalizeDeptTree(Array.isArray(data) ? (data as DeptTableRow[]) : [])
               return { rows, total: rows.length }
             }
-            const data = await api.getDepts<DeptRow[]>({ ...params, lazy: true, parentId: 0 })
-            const rows = toLazyDeptRows(Array.isArray(data) ? data : [])
+            const data = await api.getDepts({ ...params, lazy: true, parentId: 0 })
+            const rows = toLazyDeptTableRows(Array.isArray(data) ? (data as DeptTableRow[]) : [])
             return { rows, total: rows.length }
           }}
           searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
@@ -225,6 +240,7 @@ export default function DeptPage() {
             title={dialog.title}
             deptId={dialog.deptId}
             parentId={dialog.parentId}
+            parentName={dialog.parentName}
             onClose={(submitted) => {
               setDialog({ visible: false, title: "" })
               if (submitted) {

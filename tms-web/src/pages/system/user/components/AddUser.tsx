@@ -1,25 +1,22 @@
-import { useEffect, useMemo, useReducer } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import InputText from "@/components/InputText"
-import { Form, Radio, Select, TreeSelect, type TreeSelectProps } from "tdesign-react"
+import { Form, Radio, Select } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
+import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
-import PasswordStrength from "@/components/PasswordStrength"
+import PasswordStrengthHelp from "@/components/PasswordStrengthHelp"
 import { validatePasswordStrength } from "@/components/PasswordStrength/validate"
-import type { FormConfig } from "@/interface"
-import type { DeptTreeNode } from "@/interface/system/dept"
-import type { PostOption } from "@/interface/system/post"
-import type { RoleOption } from "@/interface/system/role"
-import type { UserDetail } from "@/interface/system/user"
 import type {
   AddUserProps,
-  AddUserState,
+  DeptTreeNode,
+  FormConfig,
+  OptionItem,
+  UserDetail,
   UserFormValues,
-} from "@/interface/system/user"
+} from "@/interface"
 import { showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
-
-export type { AddUserProps }
 
 const SELECT_SCROLL = { type: "virtual" as const }
 
@@ -41,42 +38,26 @@ const initialValues: UserFormValues = {
   remark: "",
 }
 
-const initialAddUserState: AddUserState = {
-  loading: false,
-  submitting: false,
-  deptTree: [],
-  postOptions: [],
-  roleOptions: [],
-}
+type FormInstance = ReturnType<typeof Form.useForm>[0]
 
-function addUserReducer(state: AddUserState, patch: Partial<AddUserState>): AddUserState {
-  return { ...state, ...patch }
-}
-
-/** 将选项值转为字符串，空值用 fallback */
 function asOptionValue(value?: string | number, fallback = "") {
   return value == null || value === "" ? fallback : `${value}`
 }
 
-/**
- * 将部门树转为懒加载节点
- * @param list 原始部门节点
- */
 function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
-  return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "deptId" }) as DeptTreeNode[]
+  return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-/** 按父节点懒加载子部门 */
 const loadDeptChildren = async (parentId: string | number) => {
-  const data = await api.getDepts<DeptTreeNode[]>({ lazy: true, parentId, status: "0" })
-  return toLazyDeptNodes(Array.isArray(data) ? data : [])
+  const data = await api.getDepts({ lazy: true, parentId, status: "0" })
+  return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
-/** 将用户详情映射为表单初始值 */
 function mapDetailToForm(data?: UserDetail): UserFormValues {
   return {
     nickName: data?.nickName,
     deptId: data?.deptId != null && data.deptId !== "" ? String(data.deptId) : undefined,
+    deptName: data?.deptName,
     phone: data?.phone || data?.phonenumber,
     email: data?.email,
     account: data?.account || data?.userName,
@@ -89,14 +70,125 @@ function mapDetailToForm(data?: UserDetail): UserFormValues {
   }
 }
 
-export default function AddUser(props: AddUserProps) {
-  const { visible, title, userId, defaultDeptId, onClose } = props
-  const [form] = Form.useForm()
-  const [state, dispatch] = useReducer(addUserReducer, initialAddUserState)
-  const { loading, submitting, deptTree, postOptions, roleOptions } = state
-  const isEdit = Boolean(userId) && title.includes("修改")
-  const password = (Form.useWatch("password", form) as string) || ""
+/** 部门树状态内聚，避免 formConfig 依赖 deptTree */
+function UserDeptSelect({ form }: { form: FormInstance }) {
+  const deptId = Form.useWatch("deptId", form) as string | undefined
+  const [deptTree, setDeptTree] = useState<DeptTreeNode[]>([])
+  const deptLoaded = useRef(false)
+
+  const ensureRootLoaded = useCallback(() => {
+    if (deptLoaded.current && deptTree.length) return
+    void loadDeptChildren(0).then((list) => {
+      deptLoaded.current = true
+      setDeptTree(list)
+    })
+  }, [deptTree.length])
+
+  return (
+    <LazyNameTreeSelect
+      nodeId={deptId}
+      onNodeId={(id) => form.setFieldsValue({ deptId: id, postId: undefined })}
+      data={deptTree as never}
+      idKey="deptId"
+      nameKey="deptName"
+      loadChildren={loadDeptChildren}
+      placeholder="请选择归属部门"
+      onPopupVisibleChange={(open) => {
+        if (open) ensureRootLoaded()
+      }}
+    />
+  )
+}
+
+/** 岗位下拉状态内聚，仅本组件随部门变化重渲 */
+function UserPostSelect({ form }: { form: FormInstance }) {
   const selectedDeptId = Form.useWatch("deptId", form) as string | undefined
+  const [postOptions, setPostOptions] = useState<OptionItem[]>([])
+
+  useEffect(() => {
+    const deptId = selectedDeptId ? String(selectedDeptId) : ""
+    if (!deptId) {
+      setPostOptions([])
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const postRes = await api.getPostList<{ postId: string | number; postName: string }>({
+          pageNum: 1,
+          pageSize: 500,
+          status: "0",
+          deptId,
+        })
+        if (cancelled) return
+        const posts = Array.isArray(postRes?.rows) ? postRes.rows : []
+        setPostOptions(posts.map((item) => ({ label: item.postName, value: String(item.postId) })))
+      } catch {
+        if (!cancelled) setPostOptions([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [selectedDeptId])
+
+  return (
+    <Select
+      clearable
+      filterable
+      placeholder={selectedDeptId ? "请选择岗位" : "请先选择归属部门"}
+      disabled={!selectedDeptId}
+      options={postOptions}
+      scroll={SELECT_SCROLL}
+    />
+  )
+}
+
+/** 角色下拉挂载时加载一次，不拖动整表 formConfig */
+function UserRoleSelect() {
+  const [roleOptions, setRoleOptions] = useState<OptionItem[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const roleRes = await api.getRoleList<{ roleId: string | number; roleName: string }>({
+          pageNum: 1,
+          pageSize: 500,
+          status: "0",
+        })
+        if (cancelled) return
+        const roles = Array.isArray(roleRes?.rows) ? roleRes.rows : []
+        setRoleOptions(roles.map((item) => ({ label: item.roleName, value: String(item.roleId) })))
+      } catch {
+        if (!cancelled) setRoleOptions([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return (
+    <Select
+      clearable
+      filterable
+      multiple
+      placeholder="请选择"
+      options={roleOptions}
+      scroll={SELECT_SCROLL}
+    />
+  )
+}
+
+export type { AddUserProps } from "@/interface"
+
+export default function AddUser(props: AddUserProps) {
+  const { visible, title, userId, defaultDeptId, defaultDeptName, onClose } = props
+  const [form] = Form.useForm()
+  const [loading, setLoading] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const isEdit = Boolean(userId) && title.includes("修改")
 
   const passwordRules = useMemo(
     () =>
@@ -105,8 +197,7 @@ export default function AddUser(props: AddUserProps) {
             { min: 6, message: "密码长度不能少于6位" },
             { max: 20, message: "密码长度不能超过20位" },
             {
-              validator: (val: unknown) =>
-                !val || validatePasswordStrength(String(val)).ok,
+              validator: (val: unknown) => !val || validatePasswordStrength(String(val)).ok,
               message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
             },
           ]
@@ -133,24 +224,10 @@ export default function AddUser(props: AddUserProps) {
       },
       {
         label: "归属部门",
-        name: "deptId",
+        name: "deptName",
         colProps: { span: 6 },
         rules: [{ required: true, message: "请选择归属部门" }],
-        component: (
-          <TreeSelect
-            clearable
-            filterable
-            placeholder="请选择归属部门"
-            data={deptTree as unknown as TreeSelectProps["data"]}
-            keys={{ label: "deptName", value: "deptId", children: "children" }}
-            treeProps={{
-              load: async (node) => loadDeptChildren(node.value as string | number),
-            }}
-            onChange={() => {
-              form.setFieldsValue({ postId: undefined })
-            }}
-          />
-        ),
+        component: <UserDeptSelect form={form} />,
       },
       {
         label: "手机号码",
@@ -181,6 +258,7 @@ export default function AddUser(props: AddUserProps) {
         name: "password",
         colProps: { span: 6 },
         rules: passwordRules,
+        help: <PasswordStrengthHelp form={form} />,
         component: (
           <InputText
             type="password"
@@ -207,31 +285,13 @@ export default function AddUser(props: AddUserProps) {
         name: "postId",
         colProps: { span: 6 },
         rules: [{ required: true, message: "请选择岗位" }],
-        component: (
-          <Select
-            clearable
-            filterable
-            placeholder={selectedDeptId ? "请选择岗位" : "请先选择归属部门"}
-            disabled={!selectedDeptId}
-            options={postOptions}
-            scroll={SELECT_SCROLL}
-          />
-        ),
+        component: <UserPostSelect form={form} />,
       },
       {
         label: "角色",
         name: "roleIds",
         colProps: { span: 6 },
-        component: (
-          <Select
-            clearable
-            filterable
-            multiple
-            placeholder="请选择"
-            options={roleOptions}
-            scroll={SELECT_SCROLL}
-          />
-        ),
+        component: <UserRoleSelect />,
       },
       {
         label: "备注",
@@ -242,98 +302,43 @@ export default function AddUser(props: AddUserProps) {
         ),
       },
     ],
-    [deptTree, form, isEdit, passwordRules, postOptions, roleOptions, selectedDeptId],
-  )
-
-  const formConfigWithStrength = useMemo(
-    () =>
-      formConfig.map((item) =>
-        item.name === "password"
-          ? { ...item, tips: password ? <PasswordStrength password={password} /> : undefined }
-          : item,
-      ),
-    [formConfig, password],
+    [form, isEdit, passwordRules],
   )
 
   useEffect(() => {
     if (!visible) return
     const init = async () => {
-      dispatch({ loading: true })
+      setLoading(true)
       try {
         form.reset()
         form.setFieldsValue({
           ...initialValues,
-          ...(defaultDeptId ? { deptId: defaultDeptId } : {}),
-        })
-        dispatch({ postOptions: [] })
-
-        const [deptRes, roleRes] = await Promise.all([
-          loadDeptChildren(0),
-          api.getRoleList<RoleOption>({
-            pageNum: 1,
-            pageSize: 500,
-            status: "0",
-          }),
-        ])
-        const { rows: roles = [] } = roleRes || {}
-
-        dispatch({
-          deptTree: deptRes,
-          roleOptions: roles.map((item) => ({ label: item.roleName, value: String(item.roleId) })),
+          ...(defaultDeptId
+            ? { deptId: defaultDeptId, deptName: defaultDeptName || "" }
+            : {}),
         })
 
         if (!isEdit || !userId) return
-        const detail = await api.getUserDetail<UserDetail>({ userId })
+        const detail = await api.getUserDetail({ userId })
         form.setFieldsValue(mapDetailToForm(detail || {}))
       } finally {
-        dispatch({ loading: false })
+        setLoading(false)
       }
     }
     void init()
-  }, [visible, userId, isEdit, defaultDeptId, form])
+  }, [visible, userId, isEdit, defaultDeptId, defaultDeptName, form])
 
-  useEffect(() => {
-    if (!visible) return
-    const deptId = selectedDeptId ? String(selectedDeptId) : ""
-    if (!deptId) {
-      dispatch({ postOptions: [] })
-      return
-    }
-    let cancelled = false
-    const loadPosts = async () => {
-      try {
-        const data = await api.getPostList<PostOption>({
-          pageNum: 1,
-          pageSize: 500,
-          status: "0",
-          deptId,
-        })
-        const { rows: posts = [] } = data || {}
-        if (cancelled) return
-        dispatch({
-          postOptions: posts.map((item) => ({ label: item.postName, value: String(item.postId) })),
-        })
-      } catch {
-        if (!cancelled) dispatch({ postOptions: [] })
-      }
-    }
-    void loadPosts()
-    return () => {
-      cancelled = true
-    }
-  }, [visible, selectedDeptId])
-
-  /** 校验并提交新增/修改用户 */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return
-    dispatch({ submitting: true })
+    setSubmitting(true)
     try {
       const values = form.getFieldsValue(true) as UserFormValues
       const payload: Record<string, unknown> = {
         ...(isEdit && userId ? { userId } : {}),
         nickName: values.nickName?.trim(),
         deptId: values.deptId ?? "",
+        deptName: values.deptName ?? "",
         phone: values.phone?.trim(),
         email: values.email?.trim() || undefined,
         account: values.account?.trim(),
@@ -348,14 +353,14 @@ export default function AddUser(props: AddUserProps) {
         payload.password = values.password
       }
       if (isEdit) {
-        await api.updateUser<void>(payload)
+        await api.updateUser(payload)
       } else {
-        await api.insertUser<void>(payload)
+        await api.insertUser(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)
     } finally {
-      dispatch({ submitting: false })
+      setSubmitting(false)
     }
   }
 
@@ -371,7 +376,7 @@ export default function AddUser(props: AddUserProps) {
       <div className={loading ? "pointer-events-none opacity-60" : undefined}>
         <BasicForm
           form={form}
-          formConfig={formConfigWithStrength}
+          formConfig={formConfig}
           labelWidth={90}
           gutter={[24, 0]}
           reserveErrorSpace
