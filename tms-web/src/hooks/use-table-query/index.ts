@@ -88,16 +88,15 @@ export default function useTableQuery<T extends TableRowData>(
       try {
         const page = nextCurrent ?? currentRef.current
         const size = nextPageSize ?? pageSizeRef.current
+        // 先合并筛选条件，再写入分页，避免 searchParams 覆盖 pageNum/pageSize
         const data = await fetchRequest({
+          ...resolveSearchParams(),
           ...(enablePagination
             ? {
-                current: page,
-                currentPage: page,
                 pageNum: page,
                 pageSize: size,
               }
             : {}),
-          ...resolveSearchParams(),
         })
         if (!isLatest()) return
         const rows = data?.rows || []

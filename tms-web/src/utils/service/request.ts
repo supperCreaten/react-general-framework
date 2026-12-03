@@ -17,7 +17,7 @@ const baseURL = import.meta.env.VITE_API_URL;
 const REFRESH_URL = "/api/refreshToken";
 const UNAUTHORIZED = 401;
 const DEFAULT_ERROR_MSG = "系统错误，请稍后再试";
-const FORM_DATA_MIN_TIMEOUT = 60_000;
+const FORM_DATA_MIN_TIMEOUT = 5_000;
 
 type RetryableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 

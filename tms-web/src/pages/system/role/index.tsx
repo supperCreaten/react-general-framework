@@ -123,14 +123,14 @@ export default function RolePage() {
               {
                 key: "edit",
                 label: "修改",
-                visible: permissions.includes("system&role&edit"),
+                visible: permissions.includes("system:role:edit"),
                 onClick: () =>
                   setRoleDialog({ visible: true, title: "修改角色", roleId: String(row.roleId) }),
               },
               {
                 key: "authUser",
                 label: "分配用户",
-                visible: permissions.includes("system&role&authUser"),
+                visible: permissions.includes("system:role:authUser"),
                 onClick: () =>
                   setAuthDialog({
                     visible: true,
@@ -142,7 +142,7 @@ export default function RolePage() {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
-                visible: permissions.includes("system&role&delete"),
+                visible: permissions.includes("system:role:delete"),
                 onClick: () => handleDelete(row),
               },
             ]}
@@ -181,7 +181,7 @@ export default function RolePage() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        {permissions.includes("system&role&add") && (
+        {permissions.includes("system:role:add") && (
           <Button
             theme="primary"
             icon={<UserAddIcon />}

@@ -100,7 +100,7 @@ export default function PostPage() {
         fixed: "right",
         cell: ({ row }) => (
           <div className="flex flex-wrap items-center justify-center gap-1">
-            {permissions.includes("system&post&edit") && (
+            {permissions.includes("system:post:edit") && (
               <Button
                 theme="primary"
                 variant="text"
@@ -111,7 +111,7 @@ export default function PostPage() {
                 修改
               </Button>
             )}
-            {permissions.includes("system&post&delete") && (
+            {permissions.includes("system:post:delete") && (
               <Button theme="danger" variant="text" onClick={() => handleDelete(row)}>
                 删除
               </Button>
@@ -151,7 +151,7 @@ export default function PostPage() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        {permissions.includes("system&post&add") && (
+        {permissions.includes("system:post:add") && (
           <Button
             theme="primary"
             icon={<AddIcon />}

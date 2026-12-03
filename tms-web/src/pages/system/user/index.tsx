@@ -281,20 +281,20 @@ export default function UserPage() {
               {
                 key: "edit",
                 label: "修改",
-                visible: permissions.includes("system&user&edit"),
+                visible: permissions.includes("system:user:edit"),
                 onClick: () => openAdd(String(row.userId)),
               },
               {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
-                visible: permissions.includes("system&user&delete"),
+                visible: permissions.includes("system:user:delete"),
                 onClick: () => handleDelete([row]),
               },
               {
                 key: "resetPwd",
                 label: "重置密码",
-                visible: permissions.includes("system&user&resetPwd"),
+                visible: permissions.includes("system:user:resetPwd"),
                 onClick: () =>
                   dispatch({
                     resetPwdDialog: {
@@ -308,7 +308,7 @@ export default function UserPage() {
               {
                 key: "authRole",
                 label: "分配角色",
-                visible: permissions.includes("system&user&authRole"),
+                visible: permissions.includes("system:user:authRole"),
                 onClick: () =>
                   dispatch({
                     authDialog: {
@@ -343,17 +343,17 @@ export default function UserPage() {
       </TableSection.Header>
 
       <TableSection.ToolbarRight>
-        {permissions.includes("system&user&add") && (
+        {permissions.includes("system:user:add") && (
           <Button theme="primary" icon={<AddIcon />} onClick={() => openAdd()}>
             新增
           </Button>
         )}
-        {permissions.includes("system&user&delete") && (
+        {permissions.includes("system:user:delete") && (
           <Button theme="danger" variant="outline" icon={<DeleteIcon />} onClick={handleToolbarDelete}>
             删除
           </Button>
         )}
-        {permissions.includes("system&user&export") && (
+        {permissions.includes("system:user:export") && (
           <Button theme="warning" variant="outline" icon={<FileExportIcon />}>
             导出
           </Button>

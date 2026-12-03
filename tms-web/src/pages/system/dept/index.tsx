@@ -113,14 +113,14 @@ export default function DeptPage() {
               {
                 key: "edit",
                 label: "修改",
-                visible: permissions.includes("system&dept&edit"),
+                visible: permissions.includes("system:dept:edit"),
                 onClick: () =>
                   setDialog({ visible: true, title: "修改部门", deptId: String(row.deptId) }),
               },
               {
                 key: "add",
                 label: "新增",
-                visible: permissions.includes("system&dept&add"),
+                visible: permissions.includes("system:dept:add"),
                 onClick: () =>
                   setDialog({
                     visible: true,
@@ -133,7 +133,7 @@ export default function DeptPage() {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
-                visible: permissions.includes("system&dept&delete"),
+                visible: permissions.includes("system:dept:delete"),
                 onClick: () => handleDelete(row),
               },
             ]}
@@ -192,7 +192,7 @@ export default function DeptPage() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        {permissions.includes("system&dept&add") && (
+        {permissions.includes("system:dept:add") && (
           <Button
             theme="primary"
             icon={<AddIcon />}

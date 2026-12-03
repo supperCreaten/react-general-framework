@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from "react"
-import { Checkbox, Loading } from "tdesign-react"
+import { Loading, Select } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
 import type { AuthRoleProps, AuthRoleState as AuthRoleStateBase } from "@/interface"
@@ -80,25 +80,23 @@ export default function AuthRole(props: AuthRoleProps) {
       onConfirm={() => void handleSubmit()}
     >
       <Loading loading={loading} showOverlay>
-        <div className="min-h-40">
-          <Checkbox.Group
-            value={roleIds}
-            onChange={(value) =>
-              dispatch({ roleIds: (value as Array<string | number>).map(String) })
-            }
-            className="flex flex-col gap-2"
-          >
-            {roleOptions.map((item) => (
-              <Checkbox key={item.roleId} value={item.roleId}>
-                {item.roleName}
-                {item.roleKey ? `（${item.roleKey}）` : ""}
-              </Checkbox>
-            ))}
-          </Checkbox.Group>
-          {!loading && roleOptions.length === 0 ? (
-            <div className="py-8 text-center text-[var(--td-text-color-placeholder)]">暂无角色数据</div>
-          ) : null}
-        </div>
+        <Select
+          multiple
+          filterable
+          clearable
+          placeholder="请选择角色"
+          value={roleIds}
+          options={roleOptions.map((item) => ({
+            label: item.roleKey ? `${item.roleName}（${item.roleKey}）` : item.roleName,
+            value: item.roleId,
+          }))}
+          scroll={{ type: "virtual" }}
+          onChange={(value) => dispatch({ roleIds: (Array.isArray(value) ? value : []).map(String) })}
+          style={{ width: "100%" }}
+        />
+        {!loading && roleOptions.length === 0 ? (
+          <div className="py-8 text-center text-[var(--td-text-color-placeholder)]">暂无角色数据</div>
+        ) : null}
       </Loading>
     </BasicDialog>
   )
