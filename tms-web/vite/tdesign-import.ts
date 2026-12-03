@@ -6,6 +6,9 @@ import type { Plugin } from "vite"
  * 组件目录的 index.js 已自带 `import './style/css.js'`，无需再手工引样式。
  *
  * 不用 babel-plugin-import：该插件在 Vite+TSX 下会误改 MessagePlugin / 图标等。
+ *
+ * 类型名（TableProps / ColProps 等）即使未写 `type` 关键字，也会抽成 `import type`，
+ * 避免整句退回 barrel 导致懒加载页 chunk 长时间 pending。
  */
 
 /** 导出名 → 组件目录（与 tdesign-react/es/index.js 对齐） */
@@ -119,6 +122,47 @@ const EXPORT_DIR: Record<string, string> = {
   merge: "config-provider",
 }
 
+/**
+ * 仅类型导出名：即使写成值导入，也抽成 `import type`，避免退回整包。
+ * 命名启发式：*Props / *Instance / *Context / *Ref / *Rules 等。
+ */
+const TYPE_ONLY = new Set([
+  "ButtonProps",
+  "CascaderProps",
+  "ColProps",
+  "DialogProps",
+  "DropdownProps",
+  "EnhancedTableProps",
+  "EnhancedTableRef",
+  "FormInstanceFunctions",
+  "FormItemProps",
+  "FormProps",
+  "FormRule",
+  "FormRules",
+  "InputProps",
+  "PageInfo",
+  "PaginationProps",
+  "SelectOption",
+  "SelectProps",
+  "SelectValue",
+  "SubmitContext",
+  "TableProps",
+  "TableRowData",
+  "TextareaProps",
+  "TreeProps",
+  "TreeSelectProps",
+  "UploadFile",
+  "UploadProps",
+])
+
+function isTypeOnlyName(name: string): boolean {
+  if (TYPE_ONLY.has(name)) return true
+  // 启发式：组件 Props / Ref / Instance 等几乎总是类型
+  return /(?:Props|Ref|Instance|InstanceFunctions|Rules?|Context|Option|Options|Value|Values)$/.test(
+    name,
+  )
+}
+
 const IMPORT_RE =
   /(?:^|\n)import\s+(type\s+)?\{([^}]+)\}\s+from\s+["']tdesign-react["']\s*;?/g
 
@@ -135,7 +179,7 @@ function iconFileName(exportName: string): string {
 const ICON_IMPORT_RE =
   /(?:^|\n)import\s+(type\s+)?\{([^}]+)\}\s+from\s+["']tdesign-icons-react["']\s*;?/g
 
-function rewriteTdesignImport(code: string): string | null {
+function rewriteTdesignImport(code: string, id?: string): string | null {
   let changed = false
   let next = code.replace(IMPORT_RE, (full, typeKw: string | undefined, body: string) => {
     // `import type { ... }` 整句保留（仅类型，不拉 runtime / style）
@@ -143,6 +187,8 @@ function rewriteTdesignImport(code: string): string | null {
 
     const typeNames: string[] = []
     const valueSpecs: string[] = []
+    const unknownSpecs: string[] = []
+
     for (const raw of body.split(",")) {
       const s = raw.trim()
       if (!s) continue
@@ -150,23 +196,63 @@ function rewriteTdesignImport(code: string): string | null {
         typeNames.push(s.replace(/^type\s+/, "").trim())
         continue
       }
-      valueSpecs.push(s)
+      const [imported] = s.split(/\s+as\s+/).map((part) => part.trim())
+      // 先认 runtime 组件（如 HighlightOption），再归类型，避免误伤
+      if (EXPORT_DIR[imported]) {
+        valueSpecs.push(s)
+        continue
+      }
+      if (isTypeOnlyName(imported)) {
+        typeNames.push(s.includes(" as ") ? s : imported)
+        continue
+      }
+      unknownSpecs.push(s)
     }
-    if (!valueSpecs.length) return full
+
+    // 无可深路径的 runtime 导入
+    if (!valueSpecs.length) {
+      // 值导入被识别为类型：改成 import type，避免仍走 barrel
+      if (typeNames.length) {
+        const lines: string[] = [
+          `import type { ${typeNames.join(", ")} } from "tdesign-react";`,
+        ]
+        if (unknownSpecs.length) {
+          lines.push(`import { ${unknownSpecs.join(", ")} } from "tdesign-react";`)
+          if (id) {
+            console.warn(
+              `[tdesign-import] unknown runtime exports left on barrel in ${id}: ${unknownSpecs.join(", ")}`,
+            )
+          }
+        }
+        changed = true
+        return `\n${lines.join("\n")}`
+      }
+      if (unknownSpecs.length && id) {
+        console.warn(
+          `[tdesign-import] unknown exports kept on barrel in ${id}: ${unknownSpecs.join(", ")}`,
+        )
+      }
+      return full
+    }
 
     const lines: string[] = []
     if (typeNames.length) {
       lines.push(`import type { ${typeNames.join(", ")} } from "tdesign-react";`)
+    }
+    // 未知 runtime 导出名单独留在 barrel，不再拖垮已可改写的组件
+    if (unknownSpecs.length) {
+      lines.push(`import { ${unknownSpecs.join(", ")} } from "tdesign-react";`)
+      if (id) {
+        console.warn(
+          `[tdesign-import] unknown runtime exports left on barrel in ${id}: ${unknownSpecs.join(", ")}`,
+        )
+      }
     }
 
     const byDir = new Map<string, string[]>()
     for (const spec of valueSpecs) {
       const [imported, alias] = spec.split(/\s+as\s+/).map((part) => part.trim())
       const dir = EXPORT_DIR[imported]
-      if (!dir) {
-        // 未知导出名：整句不动，避免误伤
-        return full
-      }
       const list = byDir.get(dir) ?? []
       list.push(alias ? `${imported} as ${alias}` : imported)
       byDir.set(dir, list)
@@ -212,7 +298,7 @@ export function tdesignImportPlugin(): Plugin {
       if (id.includes("node_modules")) return null
       if (!/\.[cm]?[jt]sx?$/.test(id)) return null
       if (!code.includes("tdesign-react") && !code.includes("tdesign-icons-react")) return null
-      const rewritten = rewriteTdesignImport(code)
+      const rewritten = rewriteTdesignImport(code, id)
       if (!rewritten) return null
       return { code: rewritten, map: null }
     },
