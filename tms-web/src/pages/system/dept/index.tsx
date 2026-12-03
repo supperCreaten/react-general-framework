@@ -45,7 +45,7 @@ export default function DeptPage() {
   const tableRef = useRef<BasicTableRef<DeptTableRow>>(null)
   const loadingChildrenRef = useRef<Set<string>>(new Set())
   const [dialog, setDialog] = useState<DeptDialogState>({ visible: false, title: "" })
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [

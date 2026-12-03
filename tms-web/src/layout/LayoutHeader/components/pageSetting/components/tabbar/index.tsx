@@ -16,8 +16,11 @@ const TAB_STYLE_OPTIONS: Array<{ label: string; value: TabsStyleType }> = [
 
 export default function TabbarSetting() {
   const dispatch = useAppDispatch()
-  const { tabbarEnable, tabbarPersist, tabbarDraggable, tabbarShowIcon, tabbarStyleType } =
-    useSelector((state: RootState) => state.preferences)
+  const tabbarEnable = useSelector((state: RootState) => state.preferences.tabbarEnable)
+  const tabbarPersist = useSelector((state: RootState) => state.preferences.tabbarPersist)
+  const tabbarDraggable = useSelector((state: RootState) => state.preferences.tabbarDraggable)
+  const tabbarShowIcon = useSelector((state: RootState) => state.preferences.tabbarShowIcon)
+  const tabbarStyleType = useSelector((state: RootState) => state.preferences.tabbarStyleType)
 
   function patch(partial: Partial<RootState["preferences"]>) {
     startTransition(() => {

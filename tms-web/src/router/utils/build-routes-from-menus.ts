@@ -1,5 +1,5 @@
 import type { AppRouteRecordRaw, MenuItemType, RouteMeta } from "@/interface";
-import { normalizeKeepAlive } from "@/router/utils/flat-route-list";
+import { normalizeKeepAlive, shouldDisableKeepAlive } from "@/router/utils/flat-route-list";
 import { flattenLayoutRouteChildren } from "@/router/utils/flatten-layout-routes";
 import { isDirectoryMenu } from "@/utils/menu";
 import type { ComponentType } from "react";
@@ -65,7 +65,10 @@ const loadRouteComponent = (route: AppRouteRecordRaw, pagePath: string): void =>
  * @param meta - 菜单元信息 `MenuItemType["meta"]`
  * @returns 路由 handle {@link RouteMeta}
  */
-const toRouteHandle = (meta: MenuItemType["meta"]): RouteMeta => {
+const toRouteHandle = (path: string, meta: MenuItemType["meta"]): RouteMeta => {
+  if (shouldDisableKeepAlive(path)) {
+    return { ...meta, keepAlive: false };
+  }
   if (meta.keepAlive === undefined) return { ...meta };
   return { ...meta, keepAlive: normalizeKeepAlive(meta.keepAlive) };
 };
@@ -73,12 +76,13 @@ const toRouteHandle = (meta: MenuItemType["meta"]): RouteMeta => {
 /**
  * 由菜单 meta 组装路由公共字段（尚未区分 index / path）。
  *
+ * @param path - 完整菜单路径
  * @param meta - 菜单元信息 `MenuItemType["meta"]`
  * @param component - 后端组件字段 `string`
  * @returns 含 handle、component，以及空的 children、element
  */
-const createRouteBase = (meta: MenuItemType["meta"], component: string) => ({
-  handle: toRouteHandle(meta),
+const createRouteBase = (path: string, meta: MenuItemType["meta"], component: string) => ({
+  handle: toRouteHandle(path, meta),
   component,
   children: undefined as undefined,
   element: undefined as undefined,
@@ -104,7 +108,7 @@ export function buildRoutesFromMenus(menus: Array<MenuItemType>): AppRouteRecord
    */
   const transformRoute = (menuItem: MenuItemType): AppRouteRecordRaw => {
     const { meta, path, children, component, menuType } = menuItem;
-    const routeBase = createRouteBase(meta, component);
+    const routeBase = createRouteBase(path, meta, component);
     const route: AppRouteRecordRaw = { path, ...routeBase };
     const pagePath = resolvePageModulePath(route);
 

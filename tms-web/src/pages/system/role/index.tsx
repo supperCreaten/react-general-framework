@@ -24,7 +24,7 @@ export default function RolePage() {
   const tableRef = useRef<BasicTableRef<RoleTableRow>>(null)
   const [roleDialog, setRoleDialog] = useState<RoleDialogState>({ visible: false, title: "" })
   const [authDialog, setAuthDialog] = useState<RoleAuthDialogState>({ visible: false })
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [

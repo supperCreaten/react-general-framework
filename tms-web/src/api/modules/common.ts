@@ -5,14 +5,18 @@ export default {
   /** 用户登录 */
   login: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/login", data),
-  /** 获取当前用户有权限的路由菜单 */
-  getAuthMenus: <T = unknown>() => request.get<T>("/api/authRoutes"),
-  /** 获取当前登录用户信息 */
-  getUserInfo: <T = unknown>() => request.get<T>("/api/userInfo"),
+  /** 获取当前用户有权限的路由菜单（鉴权链路勿被路由切换取消） */
+  getAuthMenus: <T = unknown>() =>
+    request.get<T>("/api/authRoutes", { skipRouteCancel: true }),
+  /** 获取当前登录用户信息（鉴权链路勿被路由切换取消） */
+  getUserInfo: <T = unknown>() =>
+    request.get<T>("/api/userInfo", { skipRouteCancel: true }),
   /** 刷新访问令牌 */
-  refreshToken: <T = unknown>() => request.get<T>("/api/refreshToken"),
+  refreshToken: <T = unknown>() =>
+    request.get<T>("/api/refreshToken", { skipRouteCancel: true }),
   /** 退出登录 */
-  logout: <T = unknown>() => request.post<T>("/api/logout"),
+  logout: <T = unknown>() =>
+    request.post<T>("/api/logout", undefined, { skipRouteCancel: true }),
   /** 修改登录密码 */
   changePassword: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/user/changePassword", data),

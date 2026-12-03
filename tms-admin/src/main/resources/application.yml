@@ -7,7 +7,7 @@ tms:
   # 版权年份
   copyrightYear: 2026
   # 文件路径 示例（ Windows配置D:/tms/uploadPath，Linux配置 /home/tms/uploadPath）
-  profile: G:/代码/TMS/uploadPath
+  profile: G:/代码/react-general-framework/uploadPath
   # 获取ip地址开关
   addressEnabled: false
   # 验证码类型 math 数字计算 char 字符验证

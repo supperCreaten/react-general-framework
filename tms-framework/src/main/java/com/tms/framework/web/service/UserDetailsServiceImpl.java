@@ -64,10 +64,16 @@ public class UserDetailsServiceImpl implements UserDetailsService
     }
 
     /**
-     * 组装带菜单权限的 LoginUser
+     * 组装带菜单权限的 LoginUser。
+     * 会话不缓存头像（历史 Base64 / 大字段），避免 Redis 序列化拖慢登录与鉴权。
      */
     public UserDetails createLoginUser(SysUserVo user)
     {
+        if (user != null)
+        {
+            user.setAvatar(null);
+            user.setFullAvatar(null);
+        }
         return new LoginUser(user.getUserId(), user, permissionService.getMenuPermission(user));
     }
 }

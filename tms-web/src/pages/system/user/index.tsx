@@ -74,7 +74,7 @@ export default function UserPage() {
   const tableRef = useRef<BasicTableRef<UserRow>>(null)
   const [state, dispatch] = useReducer(userPageReducer, initialUserPageState)
   const { deptKeyword, deptTree, selectedDeptId, selectedKeys, userDialog, authDialog, resetPwdDialog } = state
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
   /** 首屏部门数据就绪后再挂载 Tree，避免 TDesign Tree 在未 mount 完时异步 setState */
   const [deptTreeReady, setDeptTreeReady] = useState(false)
 

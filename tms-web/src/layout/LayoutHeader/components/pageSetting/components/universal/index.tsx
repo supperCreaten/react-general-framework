@@ -8,7 +8,8 @@ import { SettingRow } from "../SettingRow"
 
 export default function UniversalSetting() {
   const dispatch = useAppDispatch()
-  const { enableBackTop, watermark } = useSelector((state: RootState) => state.preferences)
+  const enableBackTop = useSelector((state: RootState) => state.preferences.enableBackTop)
+  const watermark = useSelector((state: RootState) => state.preferences.watermark)
 
   function patch(partial: Partial<RootState["preferences"]>) {
     startTransition(() => {

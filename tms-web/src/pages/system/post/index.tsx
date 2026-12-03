@@ -15,7 +15,7 @@ export default function PostPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<PostRow>>(null)
   const [dialog, setDialog] = useState<PostDialogState>({ visible: false, title: "" })
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [

@@ -6,7 +6,7 @@ import type {
   UseTableQueryOptions,
   UseTableQueryReturn,
 } from "@/interface/hooks"
-import type { PageInfo, TableRowData } from "tdesign-react"
+import type { PageInfo, PaginationProps, TableRowData } from "tdesign-react"
 
 export type {
   AddRowPosition,

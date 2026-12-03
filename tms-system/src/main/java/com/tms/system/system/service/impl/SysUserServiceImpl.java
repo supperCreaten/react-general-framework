@@ -34,6 +34,7 @@ import com.tms.system.system.domain.vo.SysUserPageVo;
 import com.tms.system.system.mapper.SysRoleMapper;
 import com.tms.system.system.mapper.SysUserMapper;
 import com.tms.system.system.mapper.SysUserRoleMapper;
+import com.tms.system.system.service.ISysFileInfoService;
 import com.tms.system.system.service.ISysUserService;
 
 /**
@@ -53,6 +54,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     @Autowired
     private SysUserRoleMapper userRoleMapper;
+
+    @Autowired
+    private ISysFileInfoService fileInfoService;
 
     @Autowired
     protected Validator validator;
@@ -404,16 +408,16 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 修改用户头像
-     *
-     * @param userId     用户ID
-     * @param avatar     头像缩略图 Base64
-     * @param fullAvatar 头像原图 Base64（可空）
-     * @return 结果
+     * 修改用户头像：存 sys_file 地址，不写用户表
      */
     @Override
-    public boolean updateUserAvatar(Long userId, String avatar, String fullAvatar) {
-        return userMapper.updateUserAvatar(userId, avatar, fullAvatar) > 0;
+    public String updateUserAvatar(Long userId, org.springframework.web.multipart.MultipartFile avatarFile,
+            org.springframework.web.multipart.MultipartFile fullFile) throws Exception {
+        String avatarUrl = fileInfoService.saveUserAvatar(userId, avatarFile, false);
+        if (fullFile != null && !fullFile.isEmpty()) {
+            fileInfoService.saveUserAvatar(userId, fullFile, true);
+        }
+        return avatarUrl;
     }
 
     /**

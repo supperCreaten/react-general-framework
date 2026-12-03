@@ -49,6 +49,11 @@ const initialState = {
    * @en Whether it is in a refresh state.
    */
   isRefresh: false,
+  /**
+   * @zh 待刷新的目标路由 pathname（跳转落地后再刷新，避免刷新到旧页）
+   * @en Pathname pending refresh after navigation lands.
+   */
+  pendingRefreshPath: null as string | null,
 };
 
 /**
@@ -62,6 +67,14 @@ const tabSlice = createSlice({
     /** 标记当前页是否处于 keep-alive 刷新中 */
     setIsRefresh: (state, action) => {
       state.isRefresh = action.payload;
+    },
+
+    /**
+     * @zh 设置待刷新的目标路径（到达该 pathname 后再触发 KeepAlive refresh）
+     * @en Set pathname to refresh after navigation lands.
+     */
+    setPendingRefreshPath: (state, action) => {
+      state.pendingRefreshPath = action.payload;
     },
 
     /**
@@ -126,6 +139,20 @@ const tabSlice = createSlice({
 
       state.openTabs = ensureHomeInTabs(newTabs);
       state.activeKey = newActiveKey;
+    },
+
+    /**
+     * @zh 仅关闭标签，不改 activeKey（用于关闭当前并跳转，避免与 navigate 抢 activeKey）
+     * @en Close a tab without changing activeKey.
+     */
+    closeTabSilent: (state, action) => {
+      const routePath = action.payload;
+      if (routePath === homePath || !state.openTabs.has(routePath)) {
+        return;
+      }
+      const newTabs = new Map(state.openTabs);
+      newTabs.delete(routePath);
+      state.openTabs = ensureHomeInTabs(newTabs);
     },
 
     /**
@@ -276,6 +303,7 @@ const tabSlice = createSlice({
     resetTabs: () => ({
       activeKey: "",
       isRefresh: false,
+      pendingRefreshPath: null,
       openTabs: ensureHomeInTabs(new Map()),
     }),
   },
@@ -283,9 +311,11 @@ const tabSlice = createSlice({
 export const {
   setActiveKey,
   setIsRefresh,
+  setPendingRefreshPath,
   addTab,
   insertBeforeTab,
   removeTab,
+  closeTabSilent,
   closeLeftTabs,
   closeRightTabs,
   closeOtherTabs,

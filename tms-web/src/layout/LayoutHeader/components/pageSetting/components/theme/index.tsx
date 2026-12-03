@@ -55,7 +55,9 @@ function ThemeCardShell({
 
 export default function ThemeSetting() {
   const dispatch = useAppDispatch()
-  const { themeMode, themeColorPrimary, themeRadius } = useSelector((state: RootState) => state.preferences)
+  const themeMode = useSelector((state: RootState) => state.preferences.themeMode)
+  const themeColorPrimary = useSelector((state: RootState) => state.preferences.themeColorPrimary)
+  const themeRadius = useSelector((state: RootState) => state.preferences.themeRadius)
 
   const currentColor = useMemo(() => normalizeHex(themeColorPrimary), [themeColorPrimary])
   const isPreset = THEME_PRESET_COLORS.some((c) => normalizeHex(c) === currentColor)

@@ -3,9 +3,10 @@ import { Card, Col, Form, InputNumber, Loading, Row, Switch, Tree } from "tdesig
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
-import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig, MenuTreeNode } from "@/interface"
+import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig } from "@/interface"
 import { showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
+import { getRoleMenuTree } from "../menuTreeCache"
 
 export type { AddRoleProps } from "@/interface"
 
@@ -86,8 +87,7 @@ export default function AddRole(props: AddRoleProps) {
   const loadMenuTree = useCallback(async () => {
     dispatch({ treeLoading: true })
     try {
-      const res = await api.getMenus()
-      dispatch({ menuTree: Array.isArray(res) ? (res as MenuTreeNode[]) : [] })
+      dispatch({ menuTree: await getRoleMenuTree() })
     } finally {
       dispatch({ treeLoading: false })
     }

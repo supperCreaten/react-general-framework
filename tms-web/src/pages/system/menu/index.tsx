@@ -14,6 +14,7 @@ import InputText from "@/components/InputText"
 import AddMenu from "./components/AddMenu"
 import { renderMenuIcon } from "./components/renderMenuIcon"
 import { MENU_TYPE_LABEL } from "./constants"
+import { clearMenuQueryCache, getMenusCached } from "./menuQueryCache"
 
 type MenuTableRow = MenuRow & {
   icon?: string
@@ -44,7 +45,7 @@ export default function MenuPage() {
   const tableRef = useRef<BasicTableRef<MenuTableRow>>(null)
   const loadingChildrenRef = useRef<Set<string>>(new Set())
   const [dialog, setDialog] = useState<MenuDialogState>({ visible: false, title: "" })
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -177,6 +178,7 @@ export default function MenuPage() {
       onConfirm: async () => {
         try {
           await api.deleteMenu({ menuId: row.menuId })
+          clearMenuQueryCache()
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           loadingChildrenRef.current.clear()
@@ -195,7 +197,7 @@ export default function MenuPage() {
     loadingChildrenRef.current.add(key)
     try {
       const search = getParams(searchRef.current?.getFieldsValue(true) ?? {})
-      const data = await api.getMenus({
+      const data = await getMenusCached({
         ...search,
         lazy: true,
         parentId: row.menuId,
@@ -234,11 +236,11 @@ export default function MenuPage() {
           request={async (params) => {
             const keyword = String(params.menuName ?? "").trim()
             if (keyword) {
-              const data = await api.getMenus(params)
+              const data = await getMenusCached(params)
               const rows = normalizeMenuTree(Array.isArray(data) ? (data as MenuTableRow[]) : [])
               return { rows, total: rows.length }
             }
-            const data = await api.getMenus({ ...params, lazy: true, parentId: 0 })
+            const data = await getMenusCached({ ...params, lazy: true, parentId: 0 })
             const rows = toLazyMenuRows(Array.isArray(data) ? (data as MenuTableRow[]) : [])
             return { rows, total: rows.length }
           }}
@@ -266,6 +268,7 @@ export default function MenuPage() {
             onClose={(submitted) => {
               setDialog({ visible: false, title: "" })
               if (submitted) {
+                clearMenuQueryCache()
                 loadingChildrenRef.current.clear()
                 void tableRef.current?.refresh()
               }

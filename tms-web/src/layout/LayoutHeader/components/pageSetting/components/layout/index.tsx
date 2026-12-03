@@ -37,7 +37,7 @@ function TipIcon({ tip }: { tip: string }) {
 }
 
 export default function PreferencesLayout() {
-  const { navigationStyle } = useSelector((state: RootState) => state.preferences)
+  const navigationStyle = useSelector((state: RootState) => state.preferences.navigationStyle)
   const dispatch = useAppDispatch()
 
   const navigationPreset = useMemo(
