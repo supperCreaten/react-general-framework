@@ -165,11 +165,19 @@ public class TokenService implements ITokenService
     {
         loginUser.setLoginTime(System.currentTimeMillis());
         loginUser.setExpireTime(loginUser.getLoginTime() + expireTime * MILLIS_SECOND);
-        // 会话不缓存头像（历史会话可能仍带 Base64 大字段）
+        // 会话不缓存头像/密码/敏感密文（历史会话可能仍带大字段）
         if (loginUser.getUser() instanceof SysUserVo user)
         {
             user.setAvatar(null);
             user.setFullAvatar(null);
+            user.setPassword(null);
+            user.setPhoneCipher(null);
+            user.setPhoneSecretKey(null);
+            user.setIdCardCipher(null);
+            user.setIdCardSecretKey(null);
+            user.setIdCard(null);
+            user.setAddress(null);
+            user.setEducation(null);
         }
         String userKey = getTokenKey(loginUser.getToken());
         redisCache.setCacheObject(userKey, loginUser, expireTime, TimeUnit.SECONDS);

@@ -69,18 +69,8 @@ public class SysUserServiceImpl implements ISysUserService {
      */
     @Override
     public List<SysUserPageVo> selectUserList(SysUserQuery query) {
+        // 列表热路径不做密文回写（避免页内 N+1 UPDATE）；补齐改在新增/编辑
         List<SysUserVo> list = userMapper.selectUserList(query == null ? new SysUserQuery() : query);
-        for (SysUserVo item : list) {
-            if (ensureSensitiveCrypto(item)) {
-                SysUserSaveReq crypto = new SysUserSaveReq();
-                crypto.setUserId(item.getUserId());
-                crypto.setPhoneCipher(item.getPhoneCipher());
-                crypto.setPhoneSecretKey(item.getPhoneSecretKey());
-                crypto.setIdCardCipher(item.getIdCardCipher());
-                crypto.setIdCardSecretKey(item.getIdCardSecretKey());
-                userMapper.updateUserSensitiveCrypto(crypto);
-            }
-        }
         return PageVos.map(list, SysUserPageVo::from);
     }
 
@@ -550,30 +540,6 @@ public class SysUserServiceImpl implements ISysUserService {
             user.setIdCardCipher("");
             user.setIdCardSecretKey("");
         }
-    }
-
-    /**
-     * 列表查询时补齐缺失的密文/密钥，返回是否需要落库
-     */
-    private boolean ensureSensitiveCrypto(SysUserVo user) {
-        boolean changed = false;
-        String phone = user.getPhonenumber();
-        if (StringUtils.isNotEmpty(phone) && !SensitiveDataCrypto.isMasked(phone)
-                && (StringUtils.isEmpty(user.getPhoneCipher()) || StringUtils.isEmpty(user.getPhoneSecretKey()))) {
-            SensitiveCryptoResult phoneEnc = SensitiveDataCrypto.encrypt(phone, DesensitizedType.PHONE);
-            user.setPhoneCipher(phoneEnc.getCipherText());
-            user.setPhoneSecretKey(phoneEnc.getSecretKey());
-            changed = true;
-        }
-        String idCard = user.getIdCard();
-        if (StringUtils.isNotEmpty(idCard) && !SensitiveDataCrypto.isMasked(idCard)
-                && (StringUtils.isEmpty(user.getIdCardCipher()) || StringUtils.isEmpty(user.getIdCardSecretKey()))) {
-            SensitiveCryptoResult idEnc = SensitiveDataCrypto.encrypt(idCard, DesensitizedType.ID_CARD);
-            user.setIdCardCipher(idEnc.getCipherText());
-            user.setIdCardSecretKey(idEnc.getSecretKey());
-            changed = true;
-        }
-        return changed;
     }
 
     /**

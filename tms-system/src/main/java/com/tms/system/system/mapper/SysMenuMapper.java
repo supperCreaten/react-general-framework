@@ -1,6 +1,8 @@
 package com.tms.system.system.mapper;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 import com.tms.system.system.domain.dto.SysMenuSaveReq;
 import org.apache.ibatis.annotations.Param;
@@ -50,6 +52,11 @@ public interface SysMenuMapper {
     public List<String> selectMenuPermsByRoleId(Long roleId);
 
     /**
+     * 根据多个角色ID批量查询权限行（roleId + perms）
+     */
+    public List<Map<String, Object>> selectMenuPermsByRoleIds(@Param("roleIds") Collection<Long> roleIds);
+
+    /**
      * 根据用户ID查询权限
      *
      * @param userId 用户ID
@@ -88,6 +95,11 @@ public interface SysMenuMapper {
      * @return 菜单信息
      */
     public SysMenuVo selectMenuById(Long menuId);
+
+    /**
+     * 按菜单 ID 批量查询（祖先补齐用）
+     */
+    public List<SysMenuVo> selectMenusByIds(@Param("menuIds") Collection<Long> menuIds);
 
     /**
      * 是否存在菜单子节点

@@ -70,13 +70,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		    left join sys_role r on r.role_id = ur.role_id
     </sql>
 
-	<!-- 登录/鉴权：不查头像，避免会话组装时多余子查询 -->
+	<!-- 登录/鉴权：不查头像/证件密文；password_hash 仅用于校验，写入会话前会清空 -->
 	<sql id="selectUserVoForAuth">
         select a.user_id, a.account, a.user_name, a.email, a.dept_id, a.post_id,
         d.dept_name, p.post_name,
         null as avatar, null as full_avatar,
-        a.phone, a.phone_cipher, a.phone_secret_key, a.password_hash, a.sex, a.age, a.address,
-        a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key, a.education,
+        a.phone, a.password_hash, a.sex,
         a.status, a.is_del,
         a.create_by, a.create_time, a.update_by, a.update_time,
         r.role_id, r.role_name, r.role_code, r.order_num as role_order_num, r.status as role_status
@@ -88,11 +87,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </sql>
     
     <select id="selectUserList" parameterType="com.tms.system.system.domain.dto.SysUserQuery" resultMap="SysUserResult">
+		<!-- 列表只取 PageVo 需要的列，避免大字段与密文密钥进热路径 -->
 		select a.user_id, a.account, a.user_name, a.email, a.dept_id, a.post_id,
 		       d.dept_name, p.post_name,
-		       null as avatar, a.phone, a.phone_cipher, a.phone_secret_key,
-		       a.sex, a.age, a.address, a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key,
-		       a.education, a.status, a.is_del, a.create_by, a.create_time
+		       null as avatar, a.phone, a.sex, a.status, a.is_del, a.create_by, a.create_time
 		from sys_user a
 		left join sys_dept d on cast(d.dept_id as char) = cast(a.dept_id as char)
 		left join sys_post p on cast(p.post_id as char) = cast(a.post_id as char)

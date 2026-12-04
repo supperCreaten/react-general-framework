@@ -1,4 +1,5 @@
 import type { TablePageResult } from "@/interface/hooks";
+import type { MenuTreeNode } from "@/interface/system";
 import type { TableRowData } from "tdesign-react";
 import request from "@/utils/service";
 
@@ -12,19 +13,22 @@ export default {
   /** 更新角色信息 */
   updateRole: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/role/update", data),
-  /** 启用或停用角�?*/
+  /** 启用或停用角色 */
   updateRoleStatus: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/role/updateStatus", data),
   /** 根据角色 ID 获取详情 */
   getRoleDetail: <T = unknown>(params: { roleId: number | string }) =>
     request.get<T>("/api/role/detail", { params }),
+  /** 角色授权菜单树：无权限模块不展示；有任一子权限则补全该菜单下全部节点 */
+  getRoleMenuTree: (params?: { roleId?: number | string }) =>
+    request.get<MenuTreeNode[]>("/api/role/menuTree", { params }),
   /** 查询角色已配置的菜单权限 */
   getMenuConfig: <T = unknown>(params: { roleId: number | string }) =>
     request.get<T>("/api/role/roleToMenu", { params }),
   /** 保存角色与菜单的关联权限 */
   saveMenuToRole: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/role/saveMenuToRole", data),
-  /** 保存角色关联的用�?*/
+  /** 保存角色关联的用户 */
   setUserConfig: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/role/saveUserToRole", data),
   /** 查询角色已关联的用户 */

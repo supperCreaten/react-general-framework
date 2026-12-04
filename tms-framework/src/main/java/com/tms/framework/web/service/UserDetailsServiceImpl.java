@@ -65,15 +65,29 @@ public class UserDetailsServiceImpl implements UserDetailsService
 
     /**
      * 组装带菜单权限的 LoginUser。
-     * 会话不缓存头像（历史 Base64 / 大字段），避免 Redis 序列化拖慢登录与鉴权。
+     * 会话不缓存头像、密码、敏感密文，避免 Redis 序列化拖慢登录与鉴权。
      */
     public UserDetails createLoginUser(SysUserVo user)
     {
         if (user != null)
         {
-            user.setAvatar(null);
-            user.setFullAvatar(null);
+            slimUserForSession(user);
         }
         return new LoginUser(user.getUserId(), user, permissionService.getMenuPermission(user));
+    }
+
+    /** 写入 Redis 前瘦身，功能所需字段保留 */
+    private void slimUserForSession(SysUserVo user)
+    {
+        user.setAvatar(null);
+        user.setFullAvatar(null);
+        user.setPassword(null);
+        user.setPhoneCipher(null);
+        user.setPhoneSecretKey(null);
+        user.setIdCardCipher(null);
+        user.setIdCardSecretKey(null);
+        user.setIdCard(null);
+        user.setAddress(null);
+        user.setEducation(null);
     }
 }

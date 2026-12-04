@@ -17,7 +17,7 @@ const baseURL = import.meta.env.VITE_API_URL;
 const REFRESH_URL = "/api/refreshToken";
 const UNAUTHORIZED = 401;
 const DEFAULT_ERROR_MSG = "系统错误，请稍后再试";
-const FORM_DATA_MIN_TIMEOUT = 5_000;
+const FORM_DATA_MIN_TIMEOUT = 60_000;
 
 type RetryableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
@@ -91,7 +91,7 @@ export async function tryRestoreSession(): Promise<boolean> {
       const { data } = await axios.get<ApiBody>(REFRESH_URL, {
         baseURL,
         withCredentials: true,
-        timeout: 5000,
+        timeout: 1000 * 15,
       });
       if (data?.code !== 200) return false;
       const accessToken = typeof data.data === "string" ? data.data : "";

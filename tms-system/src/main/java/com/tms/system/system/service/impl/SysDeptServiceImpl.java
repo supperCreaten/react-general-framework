@@ -1,8 +1,11 @@
 package com.tms.system.system.service.impl;
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -41,18 +44,36 @@ public class SysDeptServiceImpl implements ISysDeptService {
      */
     @Override
     public List<SysDeptVo> buildDeptTree(List<SysDeptVo> depts) {
-        List<SysDeptVo> returnList = new ArrayList<>();
-        List<Long> tempList = depts.stream().map(SysDeptVo::getDeptId).toList();
+        if (depts == null || depts.isEmpty()) {
+            return depts == null ? new ArrayList<>() : depts;
+        }
+        Set<Long> deptIds = new HashSet<>();
         for (SysDeptVo dept : depts) {
-            if (!tempList.contains(dept.getParentId())) {
-                recursionFn(depts, dept);
-                returnList.add(dept);
+            if (dept != null && dept.getDeptId() != null) {
+                deptIds.add(dept.getDeptId());
             }
         }
-        if (returnList.isEmpty()) {
-            returnList = depts;
+        Map<Long, List<SysDeptVo>> childMap = new HashMap<>();
+        List<SysDeptVo> roots = new ArrayList<>();
+        for (SysDeptVo dept : depts) {
+            if (dept == null || dept.getDeptId() == null) {
+                continue;
+            }
+            Long parentId = dept.getParentId();
+            if (parentId != null && deptIds.contains(parentId)) {
+                childMap.computeIfAbsent(parentId, id -> new ArrayList<>()).add(dept);
+            } else {
+                roots.add(dept);
+            }
         }
-        return returnList;
+        if (roots.isEmpty()) {
+            return depts;
+        }
+        Set<Long> visited = new HashSet<>();
+        for (SysDeptVo root : roots) {
+            attachChildDepts(childMap, root, visited);
+        }
+        return roots;
     }
 
     /**
@@ -198,30 +219,19 @@ public class SysDeptServiceImpl implements ISysDeptService {
         return node;
     }
 
-    private void recursionFn(List<SysDeptVo> list, SysDeptVo t) {
-        List<SysDeptVo> childList = getChildList(list, t);
-        t.setChildren(childList);
-        for (SysDeptVo tChild : childList) {
-            if (hasChild(list, tChild)) {
-                recursionFn(list, tChild);
-            }
+    private void attachChildDepts(Map<Long, List<SysDeptVo>> childMap, SysDeptVo dept, Set<Long> visited) {
+        if (dept.getDeptId() == null || !visited.add(dept.getDeptId())) {
+            return;
         }
-    }
-
-    private List<SysDeptVo> getChildList(List<SysDeptVo> list, SysDeptVo t) {
-        List<SysDeptVo> tlist = new ArrayList<>();
-        Iterator<SysDeptVo> it = list.iterator();
-        while (it.hasNext()) {
-            SysDeptVo n = it.next();
-            if (StringUtils.isNotNull(n.getParentId()) && n.getParentId().longValue() == t.getDeptId().longValue()) {
-                tlist.add(n);
-            }
+        List<SysDeptVo> children = childMap.get(dept.getDeptId());
+        if (children == null || children.isEmpty()) {
+            dept.setChildren(null);
+            return;
         }
-        return tlist;
-    }
-
-    private boolean hasChild(List<SysDeptVo> list, SysDeptVo t) {
-        return !getChildList(list, t).isEmpty();
+        dept.setChildren(children);
+        for (SysDeptVo child : children) {
+            attachChildDepts(childMap, child, visited);
+        }
     }
 }
 

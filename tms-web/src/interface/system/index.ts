@@ -393,6 +393,7 @@ export interface AddRoleState {
   loading: boolean
   menuTree: MenuTreeNode[]
   checkedKeys: Array<string | number>
+  expandedKeys?: Array<string | number>
 }
 
 export interface AuthUserProps {
