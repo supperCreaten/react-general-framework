@@ -344,7 +344,9 @@ export default function AvatarCropDialog({
   const changeZoom = (delta: number) => {
     if (!imageRef.current) return
     const view = viewRef.current
-    view.zoom = Number(Math.min(view.maxZoom, Math.max(view.minZoom, view.zoom + delta)).toFixed(3))
+    view.zoom = Number(
+      Math.min(view.maxZoom, Math.max(view.minZoom, view.zoom + delta)).toFixed(3),
+    )
     draw()
   }
 

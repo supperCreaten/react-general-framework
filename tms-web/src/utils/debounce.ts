@@ -5,19 +5,21 @@
  * @param wait 静默等待毫秒数，默认 300
  * @returns 防抖包装函数，附带 cancel 取消未执行的调度
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function debounce<T extends (...args: any[]) => void>(fn: T, wait = 300) {
+export function debounce<Args extends unknown[]>(
+  fn: (...args: Args) => void,
+  wait = 300,
+): ((...args: Args) => void) & { cancel: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const wrapped = (...args: Parameters<T>) => {
+  const wrapped = ((...args: Args) => {
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
       timer = undefined
       fn(...args)
     }, wait)
-  }
+  }) as ((...args: Args) => void) & { cancel: () => void }
   wrapped.cancel = () => {
     if (timer) clearTimeout(timer)
     timer = undefined
   }
-  return wrapped as T & { cancel: () => void }
+  return wrapped
 }

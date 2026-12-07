@@ -1,9 +1,9 @@
 /** 房屋列表行 */
 export type HouseRow = {
-  id: string | number
+  id: string
   houseName?: string
   address?: string
-  status?: string | number
+  status?: string
   remark?: string
   createTime?: string
   updateTime?: string

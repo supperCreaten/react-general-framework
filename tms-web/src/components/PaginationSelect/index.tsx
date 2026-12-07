@@ -23,7 +23,7 @@ export type PaginationSelectProps<T extends object, IdKey extends keyof T> = Omi
   getTextFieldValue?: (value: SelectValue<SelectOption>, options: PaginationOption<T, IdKey>[]) => void
 }
 
-type OptValue = string | number
+type OptValue = string
 
 /**
  * 将 Select 受控值规范为字符串或数字数组。

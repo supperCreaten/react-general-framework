@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import type { TabItemProps, TabStateType } from "@/interface/tabs";
+import type { TabStateType } from "@/interface/tabs";
 // import { persist } from "zustand/middleware";
 
 export type { TabItemProps, TabStateType } from "@/interface/tabs";

@@ -3,18 +3,22 @@ import type { TablePageResult } from "@/interface/common"
 /** 用户详情 */
 export interface UserDetail {
   nickName?: string
-  deptId?: string | number
+  deptId?: string
   deptName?: string
   phone?: string
+  /** 若依字段；与 phone 二选一或同时返回 */
   phonenumber?: string
   email?: string
   account?: string
   userName?: string
   sex?: string
-  status?: string | number
-  postId?: string | number
-  roleIds?: Array<string | number>
+  status?: string
+  postId?: string
+  roleIds?: Array<string>
   remark?: string
+  companyType?: string
+  companyId?: string
+  companyName?: string
 }
 
 /** 头像上传结果 */
@@ -28,20 +32,24 @@ export interface RoleDetail {
   roleCode?: string
   roleKey?: string
   roleName?: string
-  status?: string | number
+  status?: string
   roleSort?: number
   orderNum?: number
   remark?: string
+  companyType?: string
+  companyId?: string
+  companyName?: string
 }
 
 /** 角色已勾选菜单 */
 export interface RoleMenuConfig {
-  checkedKeys?: Array<string | number>
+  checkedKeys?: Array<string>
+  menus?: MenuTreeNode[]
 }
 
 /** 角色已关联用户（含授权用户列表行） */
 export interface RoleUserRow {
-  userId: string | number
+  userId: string
   userName?: string
   account?: string
   nickName?: string
@@ -51,30 +59,36 @@ export type RoleUserConfig = TablePageResult<RoleUserRow> | RoleUserRow[]
 
 /** 部门详情 */
 export interface DeptDetail {
-  parentId?: string | number
+  parentId?: string
   parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
   phone?: string
   email?: string
-  status?: string | number
+  status?: string
+  companyType?: string
+  companyId?: string
+  companyName?: string
 }
 
 /** 岗位详情 */
 export interface PostDetail {
   postName?: string
   postCode?: string
-  deptId?: string | number
+  deptId?: string
   deptName?: string
   postSort?: number
-  status?: string | number
+  status?: string
   remark?: string
+  companyType?: string
+  companyId?: string
+  companyName?: string
 }
 
 /** 菜单详情 */
 export interface MenuDetail {
-  parentId?: string | number
+  parentId?: string
   parentName?: string
   menuType?: string
   icon?: string
@@ -82,30 +96,94 @@ export interface MenuDetail {
   orderNum?: number
   path?: string
   perms?: string
-  isFrame?: string | number
-  visible?: string | number
-  hidden?: string | number
-  status?: string | number
-  isCache?: string | number
-  keepAlive?: string | number
+  isFrame?: string
+  visible?: string
+  hidden?: string
+  status?: string
+  isCache?: string
+  keepAlive?: string
 }
 
-/** 字典详情 */
-export type DictDetail = Record<string, unknown>
-
-/** 字典项（按编码查询） */
+/** 字典项（按编码查询，也用于字典详情里的明细） */
 export interface DictItem {
   dictLabel?: string
   dictValue?: string
-  id?: string | number
-  dictId?: string | number
+  status?: string
+  id?: string
+  dictId?: string
 }
 
-/** 登录日志详情 */
-export type LoginLogDetail = Record<string, unknown>
+/** 字典详情 */
+export interface DictDetail {
+  dictId?: string
+  dictName?: string
+  dictCode?: string
+  status?: string
+  remark?: string
+  items?: DictItem[]
+  createTime?: string
+}
 
-/** 操作日志详情 */
-export type OperLogDetail = Record<string, unknown>
+/** 字典列表行 */
+export interface DictRow {
+  dictId: string
+  dictName?: string
+  dictCode?: string
+  status?: string
+  remark?: string
+  createTime?: string
+}
+
+export interface DictDialogState {
+  visible: boolean
+  title: string
+  dictId?: string
+}
+
+export interface AddDictProps {
+  visible: boolean
+  title: string
+  dictId?: string
+  onClose: (changed?: boolean) => void
+}
+
+/** 登录日志详情 / 列表行 */
+export interface LoginLogDetail {
+  infoId?: string
+  userName?: string
+  status?: string
+  ipaddr?: string
+  loginLocation?: string
+  browser?: string
+  os?: string
+  userAgent?: string
+  clientType?: string
+  msg?: string
+  loginTime?: string
+}
+
+/** 操作日志详情 / 列表行 */
+export interface OperLogDetail {
+  operId?: string
+  title?: string
+  businessType?: string
+  method?: string
+  requestMethod?: string
+  operatorType?: string
+  operName?: string
+  deptName?: string
+  operUrl?: string
+  operIp?: string
+  operLocation?: string
+  operParam?: string
+  jsonResult?: string
+  changeDiff?: string
+  status?: string
+  errorMsg?: string
+  operTime?: string
+  costTime?: string
+  userAgent?: string
+}
 
 /** 用户画像详情 */
 export type UserProfileDetail = Record<string, unknown>
@@ -123,24 +201,27 @@ export interface DeptTreeNode {
 
 /** 统一菜单树节点 */
 export interface MenuTreeNode {
-  menuId: string | number
+  menuId: string
   menuName: string
-  parentId?: string | number
+  parentId?: string
   children?: MenuTreeNode[] | boolean
   [key: string]: unknown
 }
 
 /** 用户列表行 */
 export interface UserRow {
-  userId: string | number
+  userId: string
   userName?: string
   account?: string
   nickName?: string
   deptName?: string
   postName?: string
+  companyType?: string
+  companyName?: string
   phone?: string
+  /** 若依字段；与 phone 二选一或同时返回 */
   phonenumber?: string
-  status?: string | number
+  status?: string
   createTime?: string
 }
 
@@ -169,7 +250,7 @@ export interface UserPageState {
   deptKeyword: string
   deptTree: DeptTreeNode[]
   selectedDeptId?: string
-  selectedKeys: Array<string | number>
+  selectedKeys: Array<string>
   userDialog: UserDialogState
   authDialog: UserAuthDialogState
   resetPwdDialog: ResetPwdDialogState
@@ -177,22 +258,25 @@ export interface UserPageState {
 
 export interface OptionItem {
   label: string
-  value: string | number
+  value: string
 }
 
 export interface UserFormValues {
   nickName?: string
-  deptId?: string | number
+  deptId?: string
   deptName?: string
   phone?: string
   email?: string
   account?: string
   sex?: string
-  status?: string | number
-  postId?: string | number
-  roleIds?: Array<string | number>
+  status?: string
+  postId?: string
+  roleIds?: Array<string>
   remark?: string
   password?: string
+  companyType?: string
+  companyId?: string
+  companyName?: string
 }
 
 export interface AddUserState {
@@ -212,7 +296,7 @@ export interface AddUserProps {
 }
 
 export interface RoleOption {
-  roleId: string | number
+  roleId: string
   roleName?: string
   roleKey?: string
 }
@@ -226,7 +310,7 @@ export interface AuthRoleProps {
 
 export interface AuthRoleState {
   loading: boolean
-  roleIds: Array<string | number>
+  roleIds: Array<string>
   roleOptions: RoleOption[]
 }
 
@@ -244,10 +328,10 @@ export interface ResetPwdProps {
 }
 
 export interface DeptRow {
-  deptId: string | number
+  deptId: string
   deptName?: string
   orderNum?: number
-  status?: string | number
+  status?: string
   createTime?: string
   children?: DeptRow[]
   [key: string]: unknown
@@ -262,14 +346,17 @@ export interface DeptDialogState {
 }
 
 export interface DeptFormValues {
-  parentId?: string | number
+  parentId?: string
   parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
   phone?: string
   email?: string
-  status?: string | number
+  status?: string
+  companyType?: string
+  companyId?: string
+  companyName?: string
 }
 
 export interface AddDeptProps {
@@ -282,12 +369,12 @@ export interface AddDeptProps {
 }
 
 export interface MenuRow {
-  menuId: string | number
+  menuId: string
   menuName?: string
   orderNum?: number
   path?: string
-  menuType?: number
-  status?: string | number
+  menuType?: string
+  status?: string
   icon?: string
   perms?: string
   children?: MenuRow[]
@@ -303,7 +390,7 @@ export interface MenuDialogState {
 }
 
 export interface MenuFormValues {
-  parentId?: string | number
+  parentId?: string
   parentName?: string
   menuType?: string
   icon?: string
@@ -327,13 +414,15 @@ export interface AddMenuProps {
 }
 
 export interface PostRow {
-  postId: string | number
+  postId: string
   postName?: string
   postCode?: string
   deptName?: string
   postSort?: number
-  status?: string | number
+  status?: string
   createTime?: string
+  companyType?: string
+  companyName?: string
 }
 
 export interface PostDialogState {
@@ -345,11 +434,14 @@ export interface PostDialogState {
 export interface PostFormValues {
   postName?: string
   postCode?: string
-  deptId?: string | number
+  deptId?: string
   deptName?: string
   postSort?: number
-  status?: string | number
+  status?: string
   remark?: string
+  companyType?: string
+  companyId?: string
+  companyName?: string
 }
 
 export interface AddPostProps {
@@ -360,11 +452,11 @@ export interface AddPostProps {
 }
 
 export interface RoleRow {
-  roleId: string | number
+  roleId: string
   roleName?: string
   roleKey?: string
   roleSort?: number
-  status?: string | number
+  status?: string
   createTime?: string
   remark?: string
   [key: string]: unknown
@@ -392,8 +484,7 @@ export interface AddRoleProps {
 export interface AddRoleState {
   loading: boolean
   menuTree: MenuTreeNode[]
-  checkedKeys: Array<string | number>
-  expandedKeys?: Array<string | number>
+  checkedKeys: Array<string>
 }
 
 export interface AuthUserProps {

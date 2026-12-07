@@ -1,6 +1,6 @@
 /** 客户详情 */
 export interface CustomerDetail {
-  customerId?: number | string
+  customerId?: string
   customerName?: string
   shortName?: string
   industry?: string
@@ -8,7 +8,7 @@ export interface CustomerDetail {
   customerTags?: string | string[]
   region?: string | string[]
   companyAddress?: string
-  status?: string | number
+  status?: string
   customerSource?: string
   salesUserName?: string
   businessLicenseNo?: string
@@ -32,7 +32,7 @@ export interface CustomerDetail {
 
 /** 承运商详情 */
 export interface CarrierDetail {
-  carrierId?: number | string
+  carrierId?: string
   carrierName?: string
   shortName?: string
   legalPerson?: string
@@ -42,7 +42,7 @@ export interface CarrierDetail {
   region?: string | string[]
   companyAddress?: string
   companyEmail?: string
-  status?: string | number
+  status?: string
   businessLicenseNo?: string
   businessLicenseUrl?: string
   roadPermitNo?: string
@@ -66,13 +66,13 @@ export interface CarrierDetail {
 }
 
 export interface CustomerRow {
-  customerId: string | number
+  customerId: string
   customerNo?: string
   customerName?: string
   shortName?: string
   industry?: string
   customerLevel?: string
-  status?: string | number
+  status?: string
   contactName?: string
   contactPhone?: string
   createTime?: string
@@ -94,13 +94,13 @@ export interface AddCustomerProps {
 }
 
 export interface CarrierRow {
-  carrierId: string | number
+  carrierId: string
   carrierNo?: string
   carrierName?: string
   shortName?: string
   carrierType?: string
   carrierLevel?: string
-  status?: string | number
+  status?: string
   contactName?: string
   contactPhone?: string
   createTime?: string
@@ -121,9 +121,3 @@ export interface AddCarrierProps {
   onClose: (changed?: boolean) => void
 }
 
-/** 含税价计算结果 */
-export interface TaxPriceCalcResult {
-  taxExclusiveUnitPrice?: number | string
-  taxAmount?: number | string
-  taxInclusiveUnitPrice?: number | string
-}

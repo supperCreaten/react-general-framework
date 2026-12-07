@@ -3,16 +3,16 @@ import type { FormInstanceFunctions } from "tdesign-react"
 
 /** 订单货物明细（后端字段为 cargoId） */
 export interface OrderCargoItem {
-  cargoId?: string | number
-  id?: string | number
+  cargoId?: string
+  id?: string
   cargoName?: string
   cargoType?: string
-  quantity?: string | number
+  quantity?: string
   unit?: string
-  weight?: string | number
+  weight?: string
   vehicleType?: string
   vehicleLength?: string
-  vehicleCount?: string | number
+  vehicleCount?: string
 }
 
 /** 订单详情（扁平字段 + 货物明细） */
@@ -29,7 +29,7 @@ export interface OrderRow {
   originText?: string[]
   destination?: string[]
   destinationText?: string[]
-  customerId?: number | string
+  customerId?: string
   customerName?: string
   orderStatus?: string
   orderStatusText?: string
@@ -55,7 +55,7 @@ export interface OrderRow {
 
 /** 货物信息行（向导可编辑表） */
 export interface CargoRow {
-  id: string | number
+  id: string
   cargoName?: string
   cargoType?: string
   quantity?: string

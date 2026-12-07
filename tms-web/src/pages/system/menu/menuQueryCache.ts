@@ -1,4 +1,4 @@
-import api from "@/api"
+import { getMenus } from "@/api/menu"
 
 type CacheEntry = { expireAt: number; data: unknown }
 
@@ -21,8 +21,7 @@ export async function getMenusCached<T = unknown>(data?: Record<string, unknown>
   const inflight = pending.get(key)
   if (inflight) return inflight as Promise<T>
 
-  const req = api
-    .getMenus<T>(data)
+  const req = getMenus<T>(data)
     .then((res) => {
       cache.set(key, { data: res, expireAt: Date.now() + TTL_MS })
       return res

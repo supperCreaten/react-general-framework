@@ -1,4 +1,4 @@
-import api from "@/api";
+import { getAuthMenus, getUserInfo } from "@/api/common";
 import { unwrapArray } from "@/utils/service";
 import LoadingScreen from "@/plugins/LoadingScreen";
 import { setMenuList } from "@/store/modules/menu";
@@ -10,7 +10,7 @@ import { getAccessToken, logout } from "@/utils/auth";
 import { isEmptyObject } from "@/utils/is";
 import { showMessage, useAppDispatch } from "@/utils/methods";
 import { AUTH_WHITE_LIST } from "@/router/constants";
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { Navigate, useLocation } from "react-router-dom";
 import type { AuthRouteGuardProps } from "@/interface/route";
@@ -38,7 +38,7 @@ export default function AuthRouteGuard({ children }: AuthRouteGuardProps) {
     async function fetchUserInfoAndRoutes() {
       let userInfoRes: UserInfoApiRes | undefined;
       try {
-        userInfoRes = await api.getUserInfo<UserInfoApiRes>();
+        userInfoRes = await getUserInfo<UserInfoApiRes>();
       } catch {
         userInfoRes = undefined;
       }
@@ -60,7 +60,7 @@ export default function AuthRouteGuard({ children }: AuthRouteGuardProps) {
       const layoutPrefetch = import("@/layout");
       let menuRes: MenuInfo[] | undefined;
       try {
-        menuRes = await api.getAuthMenus<MenuInfo[]>();
+        menuRes = await getAuthMenus<MenuInfo[]>();
       } catch {
         menuRes = undefined;
       }

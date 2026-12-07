@@ -98,6 +98,6 @@ export function keepAliveToIsCache(keepAlive?: string) {
  * @param isCache 接口返回的 isCache
  * @returns 表单 keepAlive 选项值
  */
-export function isCacheToKeepAlive(isCache?: string | number) {
-  return isCache == null || isCache === "0" || isCache === 0 ? "1" : "0"
+export function isCacheToKeepAlive(isCache?: string) {
+  return isCache == null || isCache === "0" ? "1" : "0"
 }

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react"
 import { Form, InputNumber, Radio } from "tdesign-react"
-import api from "@/api"
+import { getDeptDetail, getDepts, insertDept, updateDept } from "@/api/dept"
 import BasicDialog from "@/components/BasicDialog"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
@@ -31,7 +31,7 @@ const initialValues: DeptFormValues = {
   status: "0",
 }
 
-function asOptionValue(value?: string | number, fallback = "0") {
+function asOptionValue(value?: string, fallback = "0") {
   return value == null || value === "" ? fallback : `${value}`
 }
 
@@ -39,13 +39,13 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
   return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-async function loadDeptChildren(parentId: string | number) {
-  const data = await api.getDepts({ lazy: true, parentId })
+async function loadDeptChildren(parentId: string) {
+  const data = await getDepts({ lazy: true, parentId })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
 function mapDetailToForm(data?: DeptDetail): DeptFormValues {
-  const parentId = data?.parentId != null && data.parentId !== "" ? String(data.parentId) : "0"
+  const parentId = data?.parentId != null && data.parentId !== "" ? data.parentId : "0"
   return {
     parentId,
     parentName: data?.parentName || (parentId === "0" ? "主类目" : ""),
@@ -64,7 +64,7 @@ const ParentDeptSelect = memo(function ParentDeptSelect({
   loadChildren,
 }: {
   form: ReturnType<typeof Form.useForm>[0]
-  loadChildren: (parentId: string | number) => Promise<DeptTreeNode[]>
+  loadChildren: (parentId: string) => Promise<DeptTreeNode[]>
 }) {
   const parentId = Form.useWatch("parentId", form) as string | undefined
   return (
@@ -95,7 +95,7 @@ export default function AddDept(props: AddDeptProps) {
   const [submitting, setSubmitting] = useState(false)
   const isEdit = Boolean(deptId) && title.includes("修改")
 
-  const loadChildren = useCallback((id: string | number) => loadDeptChildren(id), [])
+  const loadChildren = useCallback((id: string) => loadDeptChildren(id), [])
 
   const formConfig = useMemo(
     (): FormConfig[] => [
@@ -158,7 +158,7 @@ export default function AddDept(props: AddDeptProps) {
           form.setFieldsValue({ parentId, parentName: parentName || "" })
         }
         if (!isEdit || !deptId) return
-        const data = await api.getDeptDetail({ deptId })
+        const data = await getDeptDetail({ deptId })
         form.setFieldsValue(mapDetailToForm(data || {}))
       } finally {
         setLoading(false)
@@ -185,9 +185,9 @@ export default function AddDept(props: AddDeptProps) {
         status: values.status ?? "0",
       }
       if (isEdit) {
-        await api.updateDept(payload)
+        await updateDept(payload)
       } else {
-        await api.insertDept(payload)
+        await insertDept(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

@@ -1,10 +1,10 @@
 import { memo, useEffect, useRef, useState } from "react"
 import { Select, type SelectOption, type SelectProps, type SelectValue } from "tdesign-react"
 
-export type EditableSelectCommitFn = (rowId: string | number, patch: Record<string, string>) => void
+export type EditableSelectCommitFn = (rowId: string, patch: Record<string, string>) => void
 
 export type EditableSelectCellProps = {
-  rowId: string | number
+  rowId: string
   field: string
   value?: string
   options: SelectOption[]

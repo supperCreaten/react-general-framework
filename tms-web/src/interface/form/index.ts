@@ -14,7 +14,7 @@ export type FormFieldListOperation = FormListFieldOperation
 
 /** 动态字段每一行内的子字段配置（name 相对当前行） */
 export interface FormFieldListItemConfig extends Omit<FormItemProps, "name" | "children"> {
-  name: string | number
+  name: string
   colProps?: ColProps
   component:
     | ReactNode
@@ -39,6 +39,8 @@ export interface FormFieldListConfig {
   rowColProps?: ColProps
   showAdd?: boolean
   addText?: string
+  /** 新增按钮位置，默认在列表下方 */
+  addPosition?: "top" | "bottom"
   /** 点击新增时写入的默认值 */
   defaultRow?: Record<string, unknown> | (() => Record<string, unknown>)
   showRemove?: boolean

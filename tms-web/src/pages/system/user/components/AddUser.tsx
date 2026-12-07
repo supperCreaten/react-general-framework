@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import InputText from "@/components/InputText"
 import { Form, Radio, Select } from "tdesign-react"
-import api from "@/api"
+import { getDepts } from "@/api/dept"
+import { getPostList } from "@/api/post"
+import { getRoleList } from "@/api/role"
+import { getUserDetail, insertUser, updateUser } from "@/api/user"
 import BasicDialog from "@/components/BasicDialog"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
@@ -40,7 +43,7 @@ const initialValues: UserFormValues = {
 
 type FormInstance = ReturnType<typeof Form.useForm>[0]
 
-function asOptionValue(value?: string | number, fallback = "") {
+function asOptionValue(value?: string, fallback = "") {
   return value == null || value === "" ? fallback : `${value}`
 }
 
@@ -48,15 +51,15 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
   return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-const loadDeptChildren = async (parentId: string | number) => {
-  const data = await api.getDepts({ lazy: true, parentId, status: "0" })
+const loadDeptChildren = async (parentId: string) => {
+  const data = await getDepts({ lazy: true, parentId, status: "0" })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
 function mapDetailToForm(data?: UserDetail): UserFormValues {
   return {
     nickName: data?.nickName,
-    deptId: data?.deptId != null && data.deptId !== "" ? String(data.deptId) : undefined,
+    deptId: data?.deptId != null && data.deptId !== "" ? data.deptId : undefined,
     deptName: data?.deptName,
     phone: data?.phone || data?.phonenumber,
     email: data?.email,
@@ -64,8 +67,8 @@ function mapDetailToForm(data?: UserDetail): UserFormValues {
     password: undefined,
     sex: data?.sex || "男",
     status: asOptionValue(data?.status, "0"),
-    postId: data?.postId != null && data.postId !== "" ? String(data.postId) : undefined,
-    roleIds: (data?.roleIds ?? []).map((id) => String(id)),
+    postId: data?.postId != null && data.postId !== "" ? data.postId : undefined,
+    roleIds: (data?.roleIds ?? []).map((id) => `${id}`),
     remark: data?.remark ?? "",
   }
 }
@@ -78,7 +81,7 @@ function UserDeptSelect({ form }: { form: FormInstance }) {
 
   const ensureRootLoaded = useCallback(() => {
     if (deptLoaded.current && deptTree.length) return
-    void loadDeptChildren(0).then((list) => {
+    void loadDeptChildren("0").then((list) => {
       deptLoaded.current = true
       setDeptTree(list)
     })
@@ -106,7 +109,7 @@ function UserPostSelect({ form }: { form: FormInstance }) {
   const [postOptions, setPostOptions] = useState<OptionItem[]>([])
 
   useEffect(() => {
-    const deptId = selectedDeptId ? String(selectedDeptId) : ""
+    const deptId = selectedDeptId ? `selectedDeptId` : ""
     if (!deptId) {
       setPostOptions([])
       return
@@ -114,7 +117,7 @@ function UserPostSelect({ form }: { form: FormInstance }) {
     let cancelled = false
     void (async () => {
       try {
-        const postRes = await api.getPostList<{ postId: string | number; postName: string }>({
+        const postRes = await getPostList<{ postId: string; postName: string }>({
           pageNum: 1,
           pageSize: 500,
           status: "0",
@@ -122,7 +125,7 @@ function UserPostSelect({ form }: { form: FormInstance }) {
         })
         if (cancelled) return
         const posts = Array.isArray(postRes?.rows) ? postRes.rows : []
-        setPostOptions(posts.map((item) => ({ label: item.postName, value: String(item.postId) })))
+        setPostOptions(posts.map((item) => ({ label: item.postName, value: item.postId })))
       } catch {
         if (!cancelled) setPostOptions([])
       }
@@ -152,14 +155,14 @@ function UserRoleSelect() {
     let cancelled = false
     void (async () => {
       try {
-        const roleRes = await api.getRoleList<{ roleId: string | number; roleName: string }>({
+        const roleRes = await getRoleList<{ roleId: string; roleName: string }>({
           pageNum: 1,
           pageSize: 500,
           status: "0",
         })
         if (cancelled) return
         const roles = Array.isArray(roleRes?.rows) ? roleRes.rows : []
-        setRoleOptions(roles.map((item) => ({ label: item.roleName, value: String(item.roleId) })))
+        setRoleOptions(roles.map((item) => ({ label: item.roleName, value: item.roleId })))
       } catch {
         if (!cancelled) setRoleOptions([])
       }
@@ -203,7 +206,7 @@ export default function AddUser(props: AddUserProps) {
             { min: 6, message: "密码长度不能少于6位" },
             { max: 20, message: "密码长度不能超过20位" },
             {
-              validator: (val: unknown) => !val || validatePasswordStrength(String(val)).ok,
+              validator: (val: unknown) => !val || validatePasswordStrength(`${val}`).ok,
               message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
             },
           ]
@@ -212,7 +215,7 @@ export default function AddUser(props: AddUserProps) {
             { min: 6, message: "密码长度不能少于6位" },
             { max: 20, message: "密码长度不能超过20位" },
             {
-              validator: (val: unknown) => validatePasswordStrength(String(val ?? "")).ok,
+              validator: (val: unknown) => validatePasswordStrength(`${val ?? ""}`).ok,
               message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
             },
           ],
@@ -325,7 +328,7 @@ export default function AddUser(props: AddUserProps) {
         })
 
         if (!isEdit || !userId) return
-        const detail = await api.getUserDetail({ userId })
+        const detail = await getUserDetail({ userId })
         form.setFieldsValue(mapDetailToForm(detail || {}))
       } finally {
         setLoading(false)
@@ -352,16 +355,16 @@ export default function AddUser(props: AddUserProps) {
         sex: values.sex || "男",
         status: values.status ?? "0",
         postId: values.postId ?? "",
-        roleIds: (values.roleIds ?? []).map((id) => Number(id)),
+        roleIds: values.roleIds ?? [],
         remark: values.remark ?? "",
       }
       if (!isEdit || values.password) {
         payload.password = values.password
       }
       if (isEdit) {
-        await api.updateUser(payload)
+        await updateUser(payload)
       } else {
-        await api.insertUser(payload)
+        await insertUser(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

@@ -2,9 +2,9 @@
 export type DictItem = {
   dictLabel?: string
   dictValue?: string
-  id?: string | number
-  dictId?: string | number
-  status?: string | number
+  id?: string
+  dictId?: string
+  status?: string
 }
 
 /** 字典下拉选项（规范化后，供表单 / 表格展示） */
@@ -16,10 +16,10 @@ export type DictOption = {
 
 /** 字典主表列表行 */
 export type DictRow = {
-  dictId: string | number
+  dictId: string
   dictName?: string
   dictCode?: string
-  status?: string | number
+  status?: string
   remark?: string
   createTime?: string
   updateTime?: string

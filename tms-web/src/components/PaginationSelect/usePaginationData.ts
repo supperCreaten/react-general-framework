@@ -3,11 +3,11 @@ import type { TNode } from "tdesign-react/es/common"
 import type { TablePageResult } from "@/interface/hooks"
 
 export type PaginationLabelKey<T extends object> = keyof T | ((row: T) => TNode)
-export type PaginationValueKey<T extends object> = keyof T | ((row: T) => string | number)
+export type PaginationValueKey<T extends object> = keyof T | ((row: T) => string)
 
 export type PaginationOption<T extends object, IdKey extends keyof T> = {
   label: TNode
-  value: string | number
+  value: string
   id: T[IdKey]
 }
 
@@ -50,8 +50,8 @@ export default function usePaginationData<T extends object, IdKey extends keyof 
     const data = await request({ pageNum, pageSize, ...params })
     setOptions(
       (data?.rows ?? []).map((row) => ({
-        label: typeof labelKey === "function" ? labelKey(row) : String(row[labelKey] ?? ""),
-        value: typeof valueKey === "function" ? valueKey(row) : (row[valueKey] as string | number),
+        label: typeof labelKey === "function" ? labelKey(row) : `${row[labelKey] ?? ""}`,
+        value: typeof valueKey === "function" ? valueKey(row) : (row[valueKey] as string),
         id: row[idKey],
       })),
     )

@@ -3,7 +3,7 @@ import type { RoleOption } from "../role"
 
 /** 用户列表行 */
 export type UserRow = {
-  userId: string | number
+  userId: string
   userName?: string
   account?: string
   nickName?: string
@@ -11,14 +11,14 @@ export type UserRow = {
   postName?: string
   phone?: string
   phonenumber?: string
-  status?: string | number
+  status?: string
   createTime?: string
 }
 
 /** 用户详情 */
 export type UserDetail = {
   nickName?: string
-  deptId?: string | number
+  deptId?: string
   deptName?: string
   phone?: string
   phonenumber?: string
@@ -26,15 +26,15 @@ export type UserDetail = {
   account?: string
   userName?: string
   sex?: string
-  status?: string | number
-  postId?: string | number
-  roleIds?: Array<string | number>
+  status?: string
+  postId?: string
+  roleIds?: Array<string>
   remark?: string
 }
 
 /** 当前登录用户信息（userInfo / 个人中心展示字段） */
 export type LoginUserInfo = {
-  userId?: string | number
+  userId?: string
   userName?: string
   account?: string
   nickName?: string
@@ -66,7 +66,7 @@ export type UserInfoPayload = {
 
 /** 角色分配场景下的用户行 */
 export type AuthUserRow = {
-  userId: string | number
+  userId: string
   userName?: string
   account?: string
   nickName?: string
@@ -170,7 +170,7 @@ export type UserPageState = {
   deptKeyword: string
   deptTree: DeptTreeNode[]
   selectedDeptId?: string
-  selectedKeys: Array<string | number>
+  selectedKeys: Array<string>
   userDialog: UserDialogState
   authDialog: UserAuthDialogState
   resetPwdDialog: ResetPwdDialogState

@@ -81,3 +81,8 @@ export type AppRouteRecordRaw = IndexRouteMeta | NonIndexRouteMeta
 export interface FlatRouteItem {
   handle: Pick<RouteMeta, "keepAlive"> & Partial<RouteMeta>
 }
+
+/** 路由鉴权守卫 */
+export interface AuthRouteGuardProps {
+  children?: ReactNode
+}

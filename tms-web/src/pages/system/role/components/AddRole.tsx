@@ -1,31 +1,31 @@
 import { useCallback, useEffect, useMemo, useReducer } from "react"
 import { Card, Col, Form, InputNumber, Loading, Row, Switch, Tree } from "tdesign-react"
-import api from "@/api"
+import { getMenuConfig, getRoleDetail, insertRole, updateRole } from "@/api/role"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
-import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig, MenuTreeNode } from "@/interface"
+import type { AddRoleProps, FormConfig, MenuTreeNode } from "@/interface"
 import { showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import { getRoleMenuTree } from "../menuTreeCache"
 
 export type { AddRoleProps } from "@/interface"
 
-function toMenuIds(keys: Array<string | number>): string[] {
-  return keys.map((k) => String(k)).filter(Boolean)
+function toMenuIds(keys: string[]): string[] {
+  return keys.filter(Boolean)
 }
 
 /** 收集勾选项的全部祖先 menuId，用于展开父级以便回显 */
 function collectExpandKeys(
   nodes: MenuTreeNode[] = [],
   checked: Set<string>,
-  parentIds: Array<string | number> = [],
+  parentIds: string[] = [],
   result: Set<string> = new Set(),
 ): Set<string> {
   for (const node of nodes) {
-    const id = String(node.menuId)
+    const id = node.menuId
     const children = Array.isArray(node.children) ? node.children : []
     if (checked.has(id) || children.some((child) => hasCheckedDescendant(child, checked))) {
-      parentIds.forEach((pid) => result.add(String(pid)))
+      parentIds.forEach((pid) => result.add(pid))
       result.add(id)
     }
     if (children.length) {
@@ -36,15 +36,18 @@ function collectExpandKeys(
 }
 
 function hasCheckedDescendant(node: MenuTreeNode, checked: Set<string>): boolean {
-  if (checked.has(String(node.menuId))) return true
+  if (checked.has(node.menuId)) return true
   const children = Array.isArray(node.children) ? node.children : []
   return children.some((child) => hasCheckedDescendant(child, checked))
 }
 
-type AddRoleState = AddRoleStateBase & {
+type AddRoleState = {
+  menuTree: MenuTreeNode[]
+  checkedKeys: string[]
+  expandedKeys: string[]
   treeLoading: boolean
+  loading: boolean
   submitting: boolean
-  expandedKeys: Array<string | number>
 }
 
 const initialAddRoleState: AddRoleState = {
@@ -123,8 +126,8 @@ export default function AddRole(props: AddRoleProps) {
     if (!roleId) return
     try {
       const res =
-        (await api.getMenuConfig<{ checkedKeys?: Array<string | number> }>({ roleId })) || {}
-      const keys = (res.checkedKeys ?? []).map((id) => String(id))
+        (await getMenuConfig<{ checkedKeys?: string[] }>({ roleId })) || {}
+      const keys = ((res.checkedKeys) ?? []).map((v) => `${v}`)
       const expandSet = collectExpandKeys(tree, new Set(keys))
       dispatch({
         checkedKeys: keys,
@@ -149,11 +152,11 @@ export default function AddRole(props: AddRoleProps) {
           return
         }
         const data =
-          (await api.getRoleDetail<{
+          (await getRoleDetail<{
             roleCode?: string
             roleKey?: string
             roleName?: string
-            status?: string | number
+            status?: string
             roleSort?: number
             orderNum?: number
             remark?: string
@@ -162,7 +165,7 @@ export default function AddRole(props: AddRoleProps) {
           roleCode: data.roleCode,
           roleKey: data.roleKey,
           roleName: data.roleName,
-          status: data.status === 0 || data.status === "0",
+          status: data.status === "0",
           roleSort: data.roleSort ?? data.orderNum ?? 0,
           remark: data.remark,
         })
@@ -201,10 +204,10 @@ export default function AddRole(props: AddRoleProps) {
       }
       if (isEdit) {
         // 编辑不改角色编码，权限字符随表单提交
-        await api.updateRole({ ...params, roleId })
+        await updateRole({ ...params, roleId })
       } else {
         // 新增不传 roleCode，由后端自动生成数字编号
-        await api.insertRole(params)
+        await insertRole(params)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)
@@ -240,8 +243,8 @@ export default function AddRole(props: AddRoleProps) {
                     expanded={expandedKeys}
                     keys={{ label: "menuName", value: "menuId", children: "children" }}
                     valueMode="all"
-                    onChange={(value) => dispatch({ checkedKeys: value as Array<string | number> })}
-                    onExpand={(value) => dispatch({ expandedKeys: value as Array<string | number> })}
+                    onChange={(value) => dispatch({ checkedKeys: ((value as unknown[]) ?? []).map((v) => `${v}`) })}
+                    onExpand={(value) => dispatch({ expandedKeys: ((value as unknown[]) ?? []).map((v) => `${v}`) })}
                   />
                 </div>
               </Loading>

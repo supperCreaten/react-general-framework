@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button, type TableProps } from "tdesign-react"
 import { SaveIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { getUserConfig, setUserConfig } from "@/api/role"
+import { getUserList } from "@/api/user"
 import BasicDialog from "@/components/BasicDialog"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
-import type { AuthUserProps, FormConfig, RoleUserRow } from "@/interface"
+import type { AuthUserProps, FormConfig, RoleUserConfig, RoleUserRow } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 
@@ -21,7 +22,7 @@ export default function AuthUser(props: AuthUserProps) {
   const { visible, roleId, roleName, onClose } = props
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<RoleUserRow>>(null)
-  const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
+  const [selectedKeys, setSelectedKeys] = useState<Array<string>>([])
   const [saving, setSaving] = useState(false)
 
   const formConfig = useMemo<FormConfig[]>(
@@ -52,9 +53,13 @@ export default function AuthUser(props: AuthUserProps) {
   const loadSelectedUsers = useCallback(async () => {
     if (!roleId) return
     try {
-      const res = (await api.getUserConfig({ roleId })) || { rows: [] }
-      const rows = Array.isArray(res) ? res : Array.isArray(res.rows) ? res.rows : []
-      setSelectedKeys(rows.map((item) => String(item.userId)))
+      const res = (await getUserConfig<RoleUserConfig>({ roleId })) || { rows: [] }
+      const rows: RoleUserRow[] = Array.isArray(res)
+        ? res
+        : Array.isArray(res.rows)
+          ? res.rows
+          : []
+      setSelectedKeys(rows.map((item) => item.userId))
     } catch {
       setSelectedKeys([])
     }
@@ -72,7 +77,7 @@ export default function AuthUser(props: AuthUserProps) {
     }
     setSaving(true)
     try {
-      await api.setUserConfig({
+      await setUserConfig({
         roleId,
         userList: selectedKeys,
       })
@@ -112,12 +117,12 @@ export default function AuthUser(props: AuthUserProps) {
             ref={tableRef}
             rowKey="userId"
             columns={columns}
-            request={api.getUserList}
+            request={getUserList}
             searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
             tableProps={{
               size: "small",
               selectedRowKeys: selectedKeys,
-              onSelectChange: (keys) => setSelectedKeys(keys as Array<string | number>),
+              onSelectChange: (keys) => setSelectedKeys(((keys) ?? []).map((v) => `${v}`)),
             }}
           />
         </div>

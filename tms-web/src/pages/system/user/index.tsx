@@ -12,7 +12,8 @@ import {
   type TreeProps,
 } from "tdesign-react"
 import { AddIcon, DeleteIcon, FileExportIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { getDepts } from "@/api/dept"
+import { deleteUser, getUserList, updateUserStatus } from "@/api/user"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -50,8 +51,8 @@ function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeN
       ? normalizeDeptTree(item.children as Array<Record<string, unknown>>)
       : undefined
     return {
-      deptId: String(item.deptId),
-      deptName: String(item.deptName ?? ""),
+      deptId: `${item.deptId ?? ""}`,
+      deptName: `${item.deptName ?? ""}`,
       children: children?.length ? children : undefined,
     }
   })
@@ -60,12 +61,12 @@ function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeN
 function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
   return markLazyChildren(list, { idKey: "deptId" }).map((item) => ({
     ...item,
-    deptName: String(item.deptName ?? ""),
+    deptName: `${item.deptName ?? ""}`,
   })) as DeptTreeNode[]
 }
 
-async function loadDeptChildren(parentId: string | number) {
-  const data = await api.getDepts({ lazy: true, parentId, status: "0" })
+async function loadDeptChildren(parentId: string) {
+  const data = await getDepts({ lazy: true, parentId, status: "0" })
   return toLazyDeptNodes(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [])
 }
 
@@ -92,20 +93,20 @@ export default function UserPage() {
     const text = keyword.trim()
     try {
       if (text) {
-        const data = await api.getDepts({ status: "0", deptName: text })
+        const data = await getDepts({ status: "0", deptName: text })
         dispatch({
           deptTree: normalizeDeptTree(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []),
         })
         return
       }
-      dispatch({ deptTree: await loadDeptChildren(0) })
+      dispatch({ deptTree: await loadDeptChildren("0") })
     } finally {
       setDeptTreeReady(true)
     }
   }, [])
 
   const onTreeLoad = useCallback<NonNullable<TreeProps["load"]>>(async (node) => {
-    return loadDeptChildren(node.value as string | number)
+    return loadDeptChildren(`${node.value}`)
   }, [])
 
   useEffect(() => {
@@ -145,7 +146,7 @@ export default function UserPage() {
       const findDeptName = (nodes: DeptTreeNode[], id?: string): string | undefined => {
         if (!id) return undefined
         for (const node of nodes) {
-          if (String(node.deptId) === id) return node.deptName
+          if (node.deptId === id) return node.deptName
           if (Array.isArray(node.children)) {
             const found = findDeptName(node.children, id)
             if (found) return found
@@ -178,7 +179,7 @@ export default function UserPage() {
       onConfirm: async () => {
         try {
           for (const row of rows) {
-            await api.deleteUser({ userId: row.userId })
+            await deleteUser({ userId: row.userId })
           }
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
@@ -254,10 +255,10 @@ export default function UserPage() {
         align: "center",
         cell: ({ row }) => (
           <Switch
-            value={String(row.status) === "0"}
+            value={row.status === "0"}
             onChange={async (checked) => {
               try {
-                await api.updateUserStatus({ userId: row.userId, status: checked ? "0" : "1" })
+                await updateUserStatus({ userId: row.userId, status: checked ? "0" : "1" })
                 showMessage("修改状态成功", "success")
                 void tableRef.current?.refresh()
               } catch {
@@ -287,7 +288,7 @@ export default function UserPage() {
                 key: "edit",
                 label: "修改",
                 visible: permissions.includes("system:user:edit"),
-                onClick: () => openAdd(String(row.userId)),
+                onClick: () => openAdd(row.userId),
               },
               {
                 key: "delete",
@@ -304,7 +305,7 @@ export default function UserPage() {
                   dispatch({
                     resetPwdDialog: {
                       visible: true,
-                      userId: String(row.userId),
+                      userId: row.userId,
                       userName: row.nickName,
                       account: row.userName || row.account,
                     },
@@ -318,7 +319,7 @@ export default function UserPage() {
                   dispatch({
                     authDialog: {
                       visible: true,
-                      userId: String(row.userId),
+                      userId: row.userId,
                       userName: row.nickName || row.userName,
                     },
                   }),
@@ -332,9 +333,9 @@ export default function UserPage() {
   )
 
   const onTreeActive: TreeProps["onActive"] = (_value, context) => {
-    const raw = context?.node?.value ?? (context?.node?.data as { deptId?: string | number } | undefined)?.deptId
+    const raw = context?.node?.value ?? (context?.node?.data as { deptId?: string } | undefined)?.deptId
     if (raw == null || raw === "") return
-    const next = String(raw)
+    const next = `${raw}`
     if (next === selectedDeptIdRef.current) return
     selectedDeptIdRef.current = next
     dispatch({ selectedDeptId: next })
@@ -380,7 +381,7 @@ export default function UserPage() {
                 className="mb-3 shrink-0"
                 placeholder="请输入部门名称"
                 value={deptKeyword}
-                onChange={(value) => dispatch({ deptKeyword: String(value ?? "") })}
+                onChange={(value) => dispatch({ deptKeyword: `${value ?? ""}` })}
               />
               <div className="min-h-0 flex-1 overflow-auto">
                 {deptTreeReady ? (
@@ -406,7 +407,7 @@ export default function UserPage() {
                 ref={tableRef}
                 rowKey="userId"
                 columns={columns}
-                request={api.getUserList}
+                request={getUserList}
                 searchParams={() =>
                   getParams({
                     ...(searchRef.current?.getFieldsValue(true) ?? {}),
@@ -416,7 +417,7 @@ export default function UserPage() {
                 tableProps={{
                   tableLayout: "auto",
                   selectedRowKeys: selectedKeys,
-                  onSelectChange: (keys) => dispatch({ selectedKeys: keys as Array<string | number> }),
+                  onSelectChange: (keys) => dispatch({ selectedKeys: ((keys) ?? []).map((v) => `${v}`) }),
                 }}
               />
             </div>

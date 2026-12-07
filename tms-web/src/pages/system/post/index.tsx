@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { deletePost, getPostList } from "@/api/post"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
@@ -88,7 +88,7 @@ export default function PostPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === "0" ? (
             <Tag theme="primary" variant="light">
               正常
             </Tag>
@@ -110,7 +110,7 @@ export default function PostPage() {
                 theme="primary"
                 variant="text"
                 onClick={() =>
-                  setDialog({ visible: true, title: "修改岗位", postId: String(row.postId) })
+                  setDialog({ visible: true, title: "修改岗位", postId: row.postId })
                 }
               >
                 修改
@@ -138,7 +138,7 @@ export default function PostPage() {
       body: `是否确认删除岗位「${row.postName}」？`,
       onConfirm: async () => {
         try {
-          await api.deletePost({ postId: row.postId })
+          await deletePost({ postId: row.postId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           void tableRef.current?.refresh()
@@ -171,7 +171,7 @@ export default function PostPage() {
           ref={tableRef}
           rowKey="postId"
           columns={columns}
-          request={api.getPostList}
+          request={getPostList}
           searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
           tableProps={{ tableLayout: "auto" }}
         />

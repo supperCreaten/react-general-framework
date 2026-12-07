@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Form, InputNumber, Radio, Select } from "tdesign-react"
-import api from "@/api"
+import { getMenuDetail, getMenus, insertMenu, updateMenu } from "@/api/menu"
 import BasicDialog from "@/components/BasicDialog"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
@@ -38,7 +38,7 @@ const initialValues: MenuFormValues = {
   parentName: "主类目",
 }
 
-function asOptionValue(value?: string | number, fallback = "0") {
+function asOptionValue(value?: string, fallback = "0") {
   return value == null || value === "" ? fallback : `${value}`
 }
 
@@ -58,7 +58,7 @@ function hideColHalf(hidden: boolean, span = 6): FormConfig["colProps"] {
 }
 
 function mapDetailToForm(data?: MenuDetail): MenuFormValues {
-  const parentId = data?.parentId != null && data.parentId !== "" ? String(data.parentId) : "0"
+  const parentId = data?.parentId != null && data.parentId !== "" ? data.parentId : "0"
   return {
     parentId,
     parentName: data?.parentName || (parentId === "0" ? "主类目" : ""),
@@ -104,7 +104,7 @@ function ParentMenuField({
   loadMenuChildren,
 }: {
   form: ReturnType<typeof Form.useForm>[0]
-  loadMenuChildren: (parentId: string | number) => Promise<MenuTreeNode[]>
+  loadMenuChildren: (parentId: string) => Promise<MenuTreeNode[]>
 }) {
   const parentId = Form.useWatch("parentId", form) as string | undefined
   return (
@@ -160,8 +160,8 @@ export default function AddMenu(props: AddMenuProps) {
   const [submitting, setSubmitting] = useState(false)
   const isEdit = title === "修改菜单"
 
-  const loadMenuChildren = useCallback(async (parentId: string | number) => {
-    const data = await api.getMenus({ lazy: true, parentId })
+  const loadMenuChildren = useCallback(async (parentId: string) => {
+    const data = await getMenus({ lazy: true, parentId })
     return toLazyMenuNodes(Array.isArray(data) ? (data as MenuTreeNode[]) : [])
   }, [])
 
@@ -295,11 +295,11 @@ export default function AddMenu(props: AddMenuProps) {
       setLoading(true)
       try {
         if (menuId && title === "新增菜单") {
-          form.setFieldsValue({ parentId: String(menuId), parentName: parentName || "" })
+          form.setFieldsValue({ parentId: `${menuId}`, parentName: parentName || "" })
           return
         }
         if (!isEdit || !menuId) return
-        const data = await api.getMenuDetail({ menuId })
+        const data = await getMenuDetail({ menuId })
         form.setFieldsValue(mapDetailToForm(data || {}))
       } finally {
         setLoading(false)
@@ -316,9 +316,9 @@ export default function AddMenu(props: AddMenuProps) {
       const values = form.getFieldsValue(true) as MenuFormValues
       const payload = buildSubmitPayload(values, isEdit ? menuId : undefined)
       if (isEdit) {
-        await api.updateMenu(payload)
+        await updateMenu(payload)
       } else {
-        await api.insertMenu(payload)
+        await insertMenu(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

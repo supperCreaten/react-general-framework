@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { deleteDept, getDepts } from "@/api/dept"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -14,7 +14,7 @@ import InputText from "@/components/InputText"
 import AddDept from "./components/AddDept"
 
 type DeptTableRow = DeptRow & {
-  parentId?: string | number
+  parentId?: string
   leader?: string
   phone?: string
   email?: string
@@ -28,8 +28,8 @@ function normalizeDeptTree(list: DeptTableRow[] = []): DeptTableRow[] {
     const children = Array.isArray(item.children) && item.children.length ? normalizeDeptTree(item.children) : undefined
     return {
       ...item,
-      deptId: String(item.deptId),
-      parentId: item.parentId != null ? String(item.parentId) : undefined,
+      deptId: item.deptId,
+      parentId: item.parentId != null ? `${item.parentId}` : undefined,
       children,
     }
   })
@@ -97,7 +97,7 @@ export default function DeptPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === "0" ? (
             <Tag theme="primary" variant="light">
               正常
             </Tag>
@@ -120,7 +120,7 @@ export default function DeptPage() {
                 label: "修改",
                 visible: permissions.includes("system:dept:edit"),
                 onClick: () =>
-                  setDialog({ visible: true, title: "修改部门", deptId: String(row.deptId) }),
+                  setDialog({ visible: true, title: "修改部门", deptId: row.deptId }),
               },
               {
                 key: "add",
@@ -130,7 +130,7 @@ export default function DeptPage() {
                   setDialog({
                     visible: true,
                     title: "添加部门",
-                    parentId: String(row.deptId),
+                    parentId: row.deptId,
                     parentName: row.deptName,
                   }),
               },
@@ -157,10 +157,10 @@ export default function DeptPage() {
   const handleDelete = (row: DeptTableRow) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
-      body: `是否确认删除名称为「${row.deptName}」的数据项？`,
+      body: `是否确认删除名称为「row.deptName」的数据项？`,
       onConfirm: async () => {
         try {
-          await api.deleteDept({ deptId: row.deptId })
+          await deleteDept({ deptId: row.deptId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           loadingChildrenRef.current.clear()
@@ -174,12 +174,12 @@ export default function DeptPage() {
   }
 
   const loadChildDepts = async (row: DeptTableRow) => {
-    const key = String(row.deptId)
+    const key = row.deptId
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
     loadingChildrenRef.current.add(key)
     try {
       const search = getParams(searchRef.current?.getFieldsValue(true) ?? {})
-      const data = await api.getDepts({
+      const data = await getDepts({
         ...search,
         lazy: true,
         parentId: row.deptId,
@@ -214,13 +214,13 @@ export default function DeptPage() {
           columns={columns}
           showPagination={false}
           request={async (params) => {
-            const keyword = String(params.deptName ?? "").trim()
+            const keyword = `${params.deptName ?? ""}`.trim()
             if (keyword) {
-              const data = await api.getDepts(params)
+              const data = await getDepts(params)
               const rows = normalizeDeptTree(Array.isArray(data) ? (data as DeptTableRow[]) : [])
               return { rows, total: rows.length }
             }
-            const data = await api.getDepts({ ...params, lazy: true, parentId: 0 })
+            const data = await getDepts({ ...params, lazy: true, parentId: "0" })
             const rows = toLazyDeptTableRows(Array.isArray(data) ? (data as DeptTableRow[]) : [])
             return { rows, total: rows.length }
           }}

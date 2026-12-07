@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from "react"
 import { Loading, Select } from "tdesign-react"
-import api from "@/api"
+import { getRoleList } from "@/api/role"
+import { authUserRole, getUserDetail } from "@/api/user"
 import BasicDialog from "@/components/BasicDialog"
 import type { AuthRoleProps, AuthRoleState as AuthRoleStateBase } from "@/interface"
 import { showMessage } from "@/utils/methods"
@@ -37,21 +38,21 @@ export default function AuthRole(props: AuthRoleProps) {
       dispatch({ loading: true })
       try {
         const [roleRes, detail] = await Promise.all([
-          api.getRoleList<{ roleId: string | number; roleName: string; roleKey?: string }>({
+          getRoleList<{ roleId: string; roleName: string; roleKey?: string }>({
             pageNum: 1,
             pageSize: 500,
             status: "0",
           }),
-          api.getUserDetail({ userId }),
+          getUserDetail({ userId }),
         ])
         const rows = Array.isArray(roleRes?.rows) ? roleRes.rows : []
         dispatch({
           roleOptions: rows.map((item) => ({
-            roleId: String(item.roleId),
+            roleId: item.roleId,
             roleName: item.roleName,
             roleKey: item.roleKey,
           })),
-          roleIds: ((detail as { roleIds?: Array<string | number> })?.roleIds ?? []).map(String),
+          roleIds: (((detail as { roleIds?: unknown[] })?.roleIds) ?? []).map((v) => `${v}`),
         })
       } finally {
         dispatch({ loading: false })
@@ -64,9 +65,9 @@ export default function AuthRole(props: AuthRoleProps) {
     if (!userId) return
     dispatch({ submitting: true })
     try {
-      await api.authUserRole({
+      await authUserRole({
         userId,
-        roleIds: roleIds.map((id) => Number(id)),
+        roleIds,
       })
       showMessage("授权成功", "success")
       onClose(true)
@@ -97,7 +98,7 @@ export default function AuthRole(props: AuthRoleProps) {
             value: item.roleId,
           }))}
           scroll={{ type: "virtual" }}
-          onChange={(value) => dispatch({ roleIds: (Array.isArray(value) ? value : []).map(String) })}
+          onChange={(value) => dispatch({ roleIds: ((Array.isArray(value) ? value : []) ?? []).map((v) => `${v}`) })}
           style={{ width: "100%" }}
         />
         {!loading && roleOptions.length === 0 ? (

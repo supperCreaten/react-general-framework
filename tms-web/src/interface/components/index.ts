@@ -4,7 +4,7 @@ import type {
   UseTableQueryOptions,
   UseTableQueryReturn,
 } from "@/interface/common"
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import type {
   ButtonProps,
   CascaderProps,
@@ -18,6 +18,47 @@ import type {
   TableRowData,
   TextareaProps,
 } from "tdesign-react"
+
+/** 页面主内容容器 */
+export interface BasicContentProps {
+  children?: ReactNode
+  className?: string
+  style?: CSSProperties
+}
+
+/** 页面内容区布局（Header/Content/Footer 插槽） */
+export interface ContentSectionProps {
+  isContentFullCard?: boolean
+  /** 是否纵向撑满父级，默认 true */
+  isFull?: boolean
+  loading?: boolean
+  children?: ReactNode
+  className?: string
+}
+
+/** 表单分区标题块 */
+export interface FormSectionBlockProps {
+  title: ReactNode
+  children?: ReactNode
+  className?: string
+}
+
+/** 带品牌色竖条标题的 Card 区块 */
+export interface LayoutTitleProps {
+  title: ReactNode
+  children?: ReactNode
+  collapsible?: boolean
+  bordered?: boolean
+  /** Card body 内边距：all / vertical / horizontal / none */
+  isbodyPPadding?: "all" | "vertical" | "horizontal" | "none"
+  defaultCollapsed?: boolean
+  collapsed?: boolean
+  onCollapsedChange?: (collapsed: boolean) => void
+  actions?: ReactNode
+  extra?: ReactNode
+  className?: string
+  contentClassName?: string
+}
 
 /** BasicTable 命令式句柄 */
 export type BasicTableRef<T extends TableRowData> = Pick<
@@ -119,13 +160,13 @@ export interface ImportDialogProps {
   importFile: (formData: FormData) => Promise<ImportCommitResult>
 }
 
-export type EditableTextCommitFn = (rowId: string | number, patch: Record<string, string>) => void
+export type EditableTextCommitFn = (rowId: string, patch: Record<string, string>) => void
 
 /** 输入过滤函数：接收当前值，返回过滤后的值（输入过程中生效） */
 export type InputFilterFn = (value: string) => string
 
 export interface EditableTextCellProps {
-  rowId: string | number
+  rowId: string
   field: string
   value?: string
   placeholder?: string
@@ -142,7 +183,7 @@ export interface EditableTextCellProps {
 }
 
 export interface MoreActionItem {
-  key: string | number
+  key: string
   label: ReactNode
   disabled?: boolean
   divider?: boolean

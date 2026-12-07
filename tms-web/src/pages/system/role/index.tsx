@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Switch, type TableProps } from "tdesign-react"
 import { UserAddIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { deleteRole, getRoleList, updateRoleStatus } from "@/api/role"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -101,10 +101,10 @@ export default function RolePage() {
         align: "center",
         cell: ({ row }) => (
           <Switch
-            value={String(row.status) === "0"}
+            value={row.status === "0"}
             onChange={async (checked) => {
               try {
-                await api.updateRoleStatus({ roleId: row.roleId, status: checked ? "0" : "1" })
+                await updateRoleStatus({ roleId: row.roleId, status: checked ? "0" : "1" })
                 showMessage("修改状态成功", "success")
                 void tableRef.current?.refresh()
               } catch {
@@ -130,7 +130,7 @@ export default function RolePage() {
                 label: "修改",
                 visible: permissions.includes("system:role:edit"),
                 onClick: () =>
-                  setRoleDialog({ visible: true, title: "修改角色", roleId: String(row.roleId) }),
+                  setRoleDialog({ visible: true, title: "修改角色", roleId: row.roleId }),
               },
               {
                 key: "authUser",
@@ -139,7 +139,7 @@ export default function RolePage() {
                 onClick: () =>
                   setAuthDialog({
                     visible: true,
-                    roleId: String(row.roleId),
+                    roleId: row.roleId,
                     roleName: row.roleName,
                   }),
               },
@@ -168,7 +168,7 @@ export default function RolePage() {
       body: `确定删除角色「${row.roleName}」吗？`,
       onConfirm: async () => {
         try {
-          await api.deleteRole({ roleId: row.roleId })
+          await deleteRole({ roleId: row.roleId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           void tableRef.current?.refresh()
@@ -201,7 +201,7 @@ export default function RolePage() {
           ref={tableRef}
           rowKey="roleId"
           columns={columns}
-          request={api.getRoleList}
+          request={getRoleList}
           searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
           tableProps={{ tableLayout: "auto" }}
         />

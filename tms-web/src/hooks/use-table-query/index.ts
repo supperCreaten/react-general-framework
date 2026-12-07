@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type {
   AddRowPosition,
   RefreshOptions,
-  TablePageResult,
   UseTableQueryOptions,
   UseTableQueryReturn,
 } from "@/interface/hooks"
@@ -188,7 +187,7 @@ export default function useTableQuery<T extends TableRowData>(
 
   /** 按行主键局部更新（仅本地模式） */
   const updateRowByKey = useCallback(
-    (key: string | number, patch: Partial<T>, keyField = "id") => {
+    (key: string, patch: Partial<T>, keyField = "id") => {
       patchLocalData((prev) => {
         let changed = false
         const next = prev.map((item) => {
@@ -216,7 +215,7 @@ export default function useTableQuery<T extends TableRowData>(
 
   /** 按行主键删除（仅本地模式） */
   const removeRowByKey = useCallback(
-    (key: string | number, keyField = "id") => {
+    (key: string, keyField = "id") => {
       patchLocalData((prev) => {
         const next = prev.filter((item) => (item as Record<string, unknown>)[keyField] !== key)
         return next.length === prev.length ? prev : next

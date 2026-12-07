@@ -1,6 +1,6 @@
 /** 操作日志列表行 / 详情 */
 export type OperLogRow = {
-  operId: string | number
+  operId: string
   title?: string
   businessType?: number
   method?: string

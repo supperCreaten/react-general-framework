@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import api from "@/api";
+import { getUserInfo as fetchUserInfo } from "@/api/common";
 import type { LoginUserInfo, UserInfoApiRes, UserInfoPayload } from "@/interface/system/user";
 import { logout } from "@/utils/auth";
 import { unwrapRecord } from "@/utils/service";
@@ -25,7 +25,7 @@ export function normalizeUserInfoRes(res?: unknown): UserInfoPayload {
 
 /** 拉取当前登录用户信息并规范化 permissions/roles */
 export const getUserInfo = createAsyncThunk("menu/getUserInfo", async () => {
-  const res = await api.getUserInfo<UserInfoApiRes>();
+  const res = await fetchUserInfo<UserInfoApiRes>();
   return normalizeUserInfoRes(res);
 });
 

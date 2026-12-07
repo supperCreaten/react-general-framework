@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import InputText from "@/components/InputText"
 import { Form, InputNumber, Radio } from "tdesign-react"
-import api from "@/api"
+import { getDepts } from "@/api/dept"
+import { getPostDetail, insertPost, updatePost } from "@/api/post"
 import BasicDialog from "@/components/BasicDialog"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
@@ -22,7 +23,7 @@ const initialValues: PostFormValues = {
 
 type FormInstance = ReturnType<typeof Form.useForm>[0]
 
-function asOptionValue(value?: string | number, fallback = "0") {
+function asOptionValue(value?: string, fallback = "0") {
   return value == null || value === "" ? fallback : `${value}`
 }
 
@@ -30,8 +31,8 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
   return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-async function loadDeptChildren(parentId: string | number) {
-  const data = await api.getDepts({ lazy: true, parentId, status: "0" })
+async function loadDeptChildren(parentId: string) {
+  const data = await getDepts({ lazy: true, parentId, status: "0" })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
@@ -39,7 +40,7 @@ function mapDetailToForm(data?: PostDetail): PostFormValues {
   return {
     postName: data?.postName,
     postCode: data?.postCode,
-    deptId: data?.deptId != null && data.deptId !== "" ? String(data.deptId) : undefined,
+    deptId: data?.deptId != null && data.deptId !== "" ? data.deptId : undefined,
     deptName: data?.deptName,
     postSort: data?.postSort ?? 0,
     status: asOptionValue(data?.status, "0"),
@@ -55,7 +56,7 @@ function DeptSelect({ form }: { form: FormInstance }) {
 
   const ensureRootLoaded = useCallback(() => {
     if (deptLoaded.current && deptTree.length) return
-    void loadDeptChildren(0).then((list) => {
+    void loadDeptChildren("0").then((list) => {
       deptLoaded.current = true
       setDeptTree(list)
     })
@@ -146,7 +147,7 @@ export default function AddPost(props: AddPostProps) {
         form.reset()
         form.setFieldsValue({ ...initialValues })
         if (!isEdit || !postId) return
-        const data = await api.getPostDetail({ postId })
+        const data = await getPostDetail({ postId })
         form.setFieldsValue(mapDetailToForm(data || {}))
       } finally {
         setLoading(false)
@@ -172,9 +173,9 @@ export default function AddPost(props: AddPostProps) {
         remark: values.remark ?? "",
       }
       if (isEdit) {
-        await api.updatePost(payload)
+        await updatePost(payload)
       } else {
-        await api.insertPost(payload)
+        await insertPost(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

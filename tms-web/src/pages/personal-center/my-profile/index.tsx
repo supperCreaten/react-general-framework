@@ -1,4 +1,5 @@
-import api from "@/api"
+import { getUserInfo, updateProfile, updateProfilePassword } from "@/api/common"
+import { uploadUserAvatar } from "@/api/user"
 import ContentSection from "@/components/ContentSection"
 import type { RootState } from "@/store"
 import { setUserInfo } from "@/store/modules/user"
@@ -37,7 +38,7 @@ const { FormItem } = Form
 const { TabPanel } = Tabs
 
 function asText(value: unknown) {
-  return typeof value === "string" ? value.trim() : value == null ? "" : String(value).trim()
+  return typeof value === "string" ? value.trim() : value == null ? "" : `${value}`.trim()
 }
 
 function formatDateTime(value: unknown) {
@@ -45,7 +46,7 @@ function formatDateTime(value: unknown) {
   if (!text) return ""
   const date = new Date(text)
   if (Number.isNaN(date.getTime())) return text
-  const pad = (n: number) => String(n).padStart(2, "0")
+  const pad = (n: number) => `${n}`.padStart(2, "0")
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
@@ -114,7 +115,7 @@ export default function MyProfilePage() {
   }, [profileForm, userInfo])
 
   const refreshUserInfo = async () => {
-    const next = (await api.getUserInfo()) || {}
+    const next = (await getUserInfo()) || {}
     dispatch(setUserInfo(next))
   }
 
@@ -154,7 +155,7 @@ export default function MyProfilePage() {
     const values = profileForm.getFieldsValue(true) as ProfileFormValues
     setUi({ savingProfile: true })
     try {
-      await api.updateProfile({
+      await updateProfile({
         nickName: values.nickName?.trim(),
         phonenumber: values.phonenumber?.trim(),
         email: values.email?.trim(),
@@ -174,7 +175,7 @@ export default function MyProfilePage() {
     const values = passwordForm.getFieldsValue(true) as PasswordFormValues
     setUi({ savingPassword: true })
     try {
-      await api.updateProfilePassword({
+      await updateProfilePassword({
         oldPassword: values.oldPassword ?? "",
         newPassword: values.newPassword ?? "",
       })
@@ -196,7 +197,7 @@ export default function MyProfilePage() {
       const formData = new FormData()
       formData.append("file", result.file)
       formData.append("full", result.full)
-      await api.uploadUserAvatar(formData)
+      await uploadUserAvatar(formData)
       await refreshUserInfo()
       showMessage("头像更新成功", "success")
       if (result.previewUrl.startsWith("blob:")) URL.revokeObjectURL(result.previewUrl)
@@ -311,7 +312,7 @@ export default function MyProfilePage() {
                 </h2>
               </div>
               <div className="profile-panel-body px-5 pt-2 pb-7">
-                <Tabs value={activeTab} onChange={(value) => setUi({ activeTab: String(value) })}>
+                <Tabs value={activeTab} onChange={(value) => setUi({ activeTab: `${value}` })}>
                   <TabPanel value="basic" label="基本资料">
                     <div className="profile-form-wrap mt-4.5 max-w-155 rounded-[14px] border border-[rgb(15_23_42/5%)] bg-[linear-gradient(180deg,#fcfdff_0%,#f7fafc_100%)] px-6 pt-6 pb-5 shadow-[inset_0_1px_0_rgb(255_255_255/80%)]">
                       <p className="mb-4.5 mt-0 text-[13px] leading-[1.6] text-slate-500">

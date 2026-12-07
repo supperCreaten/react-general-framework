@@ -97,7 +97,7 @@ export function validateTableRows<T extends TableRowData>(
 
   rows.forEach((row, rowIndex) => {
     const key = (row as Record<string, unknown>)[rowKey]
-    const rowKeyValue = (key as string | number | undefined) ?? rowIndex
+    const rowKeyValue = key == null ? `${rowIndex}` : `${key}`
 
     for (const rule of rules) {
       const value = (row as Record<string, unknown>)[rule.field]

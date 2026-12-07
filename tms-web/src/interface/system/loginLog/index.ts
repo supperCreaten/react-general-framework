@@ -1,8 +1,8 @@
 /** 登录日志列表行 / 详情 */
 export type LoginLogRow = {
-  infoId: string | number
+  infoId: string
   userName?: string
-  status?: string | number
+  status?: string
   ipaddr?: string
   loginLocation?: string
   browser?: string

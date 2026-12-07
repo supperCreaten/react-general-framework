@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { deleteMenu } from "@/api/menu"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -28,7 +28,7 @@ type MenuTableRow = MenuRow & {
 /** 就地规范化，避免搜索结果整树深拷贝 */
 function normalizeMenuTree(list: MenuTableRow[] = []): MenuTableRow[] {
   for (const item of list) {
-    item.menuId = String(item.menuId) as MenuTableRow["menuId"]
+    item.menuId = item.menuId as MenuTableRow["menuId"]
     if (Array.isArray(item.children) && item.children.length) {
       normalizeMenuTree(item.children)
     } else {
@@ -120,7 +120,7 @@ export default function MenuPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === "0" ? (
             <Tag theme="primary" variant="light">
               正常
             </Tag>
@@ -144,7 +144,7 @@ export default function MenuPage() {
                 label: "修改",
                 visible: permissions.includes("system:menu:edit"),
                 onClick: () =>
-                  setDialog({ visible: true, title: "修改菜单", menuId: String(row.menuId) }),
+                  setDialog({ visible: true, title: "修改菜单", menuId: row.menuId }),
               },
               {
                 key: "add",
@@ -154,7 +154,7 @@ export default function MenuPage() {
                   setDialog({
                     visible: true,
                     title: "新增菜单",
-                    menuId: String(row.menuId),
+                    menuId: row.menuId,
                     parentName: row.menuName,
                   }),
               },
@@ -184,7 +184,7 @@ export default function MenuPage() {
       body: `是否确认删除名称为「${row.menuName}」的数据项？`,
       onConfirm: async () => {
         try {
-          await api.deleteMenu({ menuId: row.menuId })
+          await deleteMenu({ menuId: row.menuId })
           clearMenuQueryCache()
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
@@ -199,7 +199,7 @@ export default function MenuPage() {
   }
 
   const loadChildMenus = useCallback(async (row: MenuTableRow) => {
-    const key = String(row.menuId)
+    const key = row.menuId
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
     loadingChildrenRef.current.add(key)
     try {
@@ -263,13 +263,13 @@ export default function MenuPage() {
           columns={columns}
           showPagination={false}
           request={async (params) => {
-            const keyword = String(params.menuName ?? "").trim()
+            const keyword = `${params.menuName ?? ""}`.trim()
             if (keyword) {
               const data = await getMenusCached(params)
               const rows = normalizeMenuTree(Array.isArray(data) ? (data as MenuTableRow[]) : [])
               return { rows, total: rows.length }
             }
-            const data = await getMenusCached({ ...params, lazy: true, parentId: 0 })
+            const data = await getMenusCached({ ...params, lazy: true, parentId: "0" })
             const rows = toLazyMenuRows(Array.isArray(data) ? (data as MenuTableRow[]) : [])
             return { rows, total: rows.length }
           }}

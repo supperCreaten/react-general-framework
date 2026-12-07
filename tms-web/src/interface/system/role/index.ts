@@ -1,13 +1,13 @@
-import type { MenuTreeNode } from "@/interface/menu"
 import type { AuthUserRow } from "../user"
+import type { MenuTreeNode } from ".."
 
 /** 角色列表行 */
 export type RoleRow = {
-  roleId: string | number
+  roleId: string
   roleCode: string
   roleKey: string
   roleName: string
-  status: string | number
+  status: string
   userCount?: number
   createBy?: string
   createTime?: string
@@ -20,7 +20,7 @@ export type RoleDetail = {
   roleCode?: string
   roleKey?: string
   roleName?: string
-  status?: string | number
+  status?: string
   roleSort?: number
   orderNum?: number
   remark?: string
@@ -28,14 +28,14 @@ export type RoleDetail = {
 
 /** 角色下拉/授权选项 */
 export type RoleOption = {
-  roleId: string | number
+  roleId: string
   roleName: string
   roleKey?: string
 }
 
 /** 角色已配置菜单权限响应 */
 export type RoleMenuConfig = {
-  checkedKeys?: Array<string | number>
+  checkedKeys?: Array<string>
   menus?: unknown
 }
 
@@ -66,7 +66,7 @@ export type AddRoleProps = {
 /** 新增/编辑角色弹窗内部状态 */
 export type AddRoleState = {
   treeData: MenuTreeNode[]
-  selectedMenuKeys: Array<string | number>
+  selectedMenuKeys: Array<string>
   treeLoading: boolean
   loading: boolean
   submitting: boolean

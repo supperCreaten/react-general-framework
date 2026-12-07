@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import api from "@/api"
+import { getDictByCode } from "@/api/dict"
 import type { DictItem, DictOption } from "@/interface/resource/dict"
 
 export type { DictOption }
@@ -14,7 +14,7 @@ function normalizeDictList(response: DictItem[] | unknown): DictOption[] {
   return response.map((item: DictItem) => ({
     label: item?.dictLabel ?? "",
     value: item?.dictValue ?? "",
-    id: String(item?.id ?? item?.dictId ?? ""),
+    id: `${item?.id ?? item?.dictId ?? ""}`,
   }))
 }
 
@@ -61,7 +61,7 @@ export default function useDict(codes: string[]) {
           if (dictCache[code]) {
             return [code, dictCache[code]] as const
           }
-          const response = await api.getDictByCode<DictItem[]>({ dictCode: code })
+          const response = await getDictByCode({ dictCode: code })
           const options = normalizeDictList(response)
           dictCache[code] = options
           return [code, options] as const

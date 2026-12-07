@@ -162,7 +162,7 @@ export default function ImportDialog(props: ImportDialogProps) {
     try {
       const formData = new FormData()
       formData.append("file", file)
-      formData.append("partialCommit", String(partialCommit))
+      formData.append("partialCommit", `${partialCommit}`)
       const data = await importFile(formData)
       setResult(data)
       const imported = (data.successCount ?? 0) > 0

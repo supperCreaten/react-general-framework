@@ -1,10 +1,10 @@
 /** 岗位列表行 */
 export type PostRow = {
-  postId: string | number
+  postId: string
   postCode: string
   postName: string
   postSort?: number
-  status?: string | number
+  status?: string
   createTime?: string
   remark?: string
 }
@@ -13,16 +13,16 @@ export type PostRow = {
 export type PostDetail = {
   postName?: string
   postCode?: string
-  deptId?: string | number
+  deptId?: string
   deptName?: string
   postSort?: number
-  status?: string | number
+  status?: string
   remark?: string
 }
 
 /** 岗位下拉选项行 */
 export type PostOption = {
-  postId: string | number
+  postId: string
   postName: string
 }
 

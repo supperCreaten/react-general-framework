@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Form, type FormRule } from "tdesign-react"
-import api from "@/api"
+import { resetUserPassword } from "@/api/user"
 import BasicDialog from "@/components/BasicDialog"
 import PasswordStrengthHelp from "@/components/PasswordStrengthHelp"
 import { validatePasswordStrength } from "@/components/PasswordStrength/validate"
@@ -17,7 +17,7 @@ const PASSWORD_RULES: FormRule[] = [
   { min: 6, message: "密码长度不能少于6位" },
   { max: 20, message: "密码长度不能超过20位" },
   {
-    validator: (val) => validatePasswordStrength(String(val ?? "")).ok,
+    validator: (val) => validatePasswordStrength(`${val ?? ""}`).ok,
     message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
   },
 ]
@@ -60,7 +60,7 @@ export default function ResetPwd(props: ResetPwdProps) {
     const values = form.getFieldsValue(true) as ResetPwdFormValues
     setSubmitting(true)
     try {
-      await api.resetUserPassword({
+      await resetUserPassword({
         userId,
         password: values.password,
       })

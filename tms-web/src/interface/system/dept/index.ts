@@ -1,6 +1,6 @@
 /** 部门树节点（懒加载 / 下拉树） */
 export type DeptTreeNode = {
-  deptId: string | number
+  deptId: string
   deptName: string
   hasChildren?: boolean
   children?: DeptTreeNode[] | boolean
@@ -8,26 +8,26 @@ export type DeptTreeNode = {
 
 /** 部门详情 */
 export type DeptDetail = {
-  parentId?: string | number
+  parentId?: string
   parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
   phone?: string
   email?: string
-  status?: string | number
+  status?: string
 }
 
 /** 部门列表/树表行 */
 export type DeptRow = {
-  deptId: string | number
-  parentId?: string | number
+  deptId: string
+  parentId?: string
   deptName: string
   orderNum?: number
   leader?: string
   phone?: string
   email?: string
-  status?: string | number
+  status?: string
   createBy?: string
   createTime?: string
   hasChildren?: boolean
@@ -37,7 +37,7 @@ export type DeptRow = {
 
 /** 部门表单值 */
 export type DeptFormValues = {
-  parentId?: string | number
+  parentId?: string
   parentName?: string
   deptName?: string
   orderNum?: number

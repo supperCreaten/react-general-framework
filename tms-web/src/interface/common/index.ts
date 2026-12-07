@@ -76,7 +76,7 @@ export interface ValidateTableRowsOptions<T extends TableRowData> {
 }
 
 export interface TableRowFieldError {
-  rowKey: string | number
+  rowKey: string
   rowIndex: number
   field: string
   message: string
@@ -114,6 +114,26 @@ export type UserInfoRes = {
 /** 上传结果 */
 export interface UploadResult {
   url?: string
+}
+
+/** 含税价链式计算结果（金额字段为格式化后的字符串） */
+export interface TaxPriceCalcResult {
+  taxInclusiveAmount: string
+  taxExclusiveAmount: string
+  taxExclusiveUnitPrice: string
+  taxAmount: string
+}
+
+/** 舞台可视区域正方形裁剪入参 */
+export interface VisibleCropInput {
+  imageSrc: string
+  stageWidth: number
+  stageHeight: number
+  box: { x: number; y: number; size: number }
+  naturalWidth: number
+  naturalHeight: number
+  zoom: number
+  rotation: number
 }
 
 /** 小数格式化选项 */
@@ -176,11 +196,11 @@ export interface UseTableQueryReturn<T extends TableRowData> {
   /** 按索引局部更新一行（仅本地） */
   updateRow: (index: number, patch: Partial<T>) => void
   /** 按行主键局部更新（仅本地；虚拟滚动场景优先用这个） */
-  updateRowByKey: (key: string | number, patch: Partial<T>, keyField?: string) => void
+  updateRowByKey: (key: string, patch: Partial<T>, keyField?: string) => void
   /** 按索引删除一行（仅本地） */
   removeRow: (index: number) => void
   /** 按行主键删除（仅本地） */
-  removeRowByKey: (key: string | number, keyField?: string) => void
+  removeRowByKey: (key: string, keyField?: string) => void
   /** 即时读取当前表格数据（浅拷贝，避免外部直接改内部 state） */
   getDataSource: () => T[]
 }

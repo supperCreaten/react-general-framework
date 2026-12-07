@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from "react"
 import { TreeSelect, type TreeSelectProps } from "tdesign-react"
 
 type TreeNode = Record<string, unknown>
+type TreeLoadNode = { value?: unknown }
 
 /**
  * 懒加载树选择：输入框回显中文名称，onNodeId 接收节点 id。
@@ -19,7 +20,7 @@ export default function LazyNameTreeSelect(props: {
   data: TreeSelectProps["data"]
   idKey: string
   nameKey: string
-  loadChildren: (parentId: string | number) => Promise<unknown[]>
+  loadChildren: (parentId: string) => Promise<unknown[]>
   disabled?: boolean
   placeholder?: string
   onPopupVisibleChange?: (visible: boolean) => void
@@ -45,9 +46,9 @@ export default function LazyNameTreeSelect(props: {
    * @param node 当前展开节点
    * @returns 子节点列表 Promise
    */
-  const load = useCallback(async (node: { value?: string | number }) => {
-    const parentId = node.value as string | number
-    const key = String(parentId)
+  const load = useCallback(async (node: TreeLoadNode) => {
+    const parentId = `${node.value}`
+    const key = parentId
     const cached = cache.current.get(key)
     if (cached) return cached
     const pending = loadChildrenRef.current(parentId).catch((error) => {
@@ -60,10 +61,11 @@ export default function LazyNameTreeSelect(props: {
 
   /** 开启懒加载并绑定 load 回调 */
   const treeProps = useMemo(
-    () => ({
-      lazy: true as const,
-      load,
-    }),
+    () =>
+      ({
+        lazy: true as const,
+        load,
+      }) as NonNullable<TreeSelectProps["treeProps"]>,
     [load],
   )
 
@@ -80,11 +82,11 @@ export default function LazyNameTreeSelect(props: {
     const row = context?.node?.data
     const label =
       row?.[nameKey] != null
-        ? String(row[nameKey])
+        ? `${row[nameKey]}`
         : context?.node?.label != null
-          ? String(context.node.label)
+          ? `${context.node.label}`
           : ""
-    const nextId = id == null || id === "" ? "" : String(id)
+    const nextId = id == null || id === "" ? "" : `${id}`
     onChangeRef.current?.(nextId ? label : "")
     onNodeIdRef.current?.(nextId)
   }, [nameKey])
