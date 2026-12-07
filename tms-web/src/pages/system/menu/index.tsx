@@ -42,6 +42,11 @@ function toLazyMenuRows(list: MenuTableRow[] = []): MenuTableRow[] {
   return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "menuId" }) as unknown as MenuTableRow[]
 }
 
+/**
+ * 菜单管理树形列表页。
+ *
+ * @returns 菜单管理页 JSX
+ */
 export default function MenuPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<MenuTableRow>>(null)

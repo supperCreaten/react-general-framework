@@ -1,5 +1,6 @@
 import request from "@/utils/service";
 
+/** 菜单管理 API */
 export default {
   /** 菜单列表（分页/条件查询） */
   getMenus: <T = unknown>(data?: Record<string, unknown>) =>

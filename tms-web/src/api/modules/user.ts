@@ -2,6 +2,7 @@ import type { TablePageResult } from "@/interface/hooks";
 import type { TableRowData } from "tdesign-react";
 import request from "@/utils/service";
 
+/** 用户管理 API */
 export default {
   /** 用户分页列表 */
   getUserList: <T extends TableRowData>(data: Record<string, unknown>) =>
@@ -15,21 +16,18 @@ export default {
   /** 更新用户信息 */
   updateUser: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/user/update", data),
-  /** 启用或停用用�?*/
+  /** 启用或停用用户 */
   updateUserStatus: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/user/updateStatus", data),
   /** 重置用户密码 */
   resetUserPassword: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/user/resetPassword", data),
-  /** 为用户分配角�?*/
+  /** 为用户分配角色 */
   authUserRole: <T = unknown>(data: Record<string, unknown>) =>
     request.post<T>("/api/user/authRole", data),
   /** 删除用户 */
   deleteUser: <T = unknown>(params: { userId: number | string }) =>
     request.get<T>("/api/user/delete", { params }),
-  /**
-   * 上传用户头像
-   * @param data FormData
-   */
+  /** 上传用户头像 */
   uploadUserAvatar: <T = unknown>(data: FormData) => request.post<T>("/api/user/avatar", data),
 };

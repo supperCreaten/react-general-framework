@@ -41,14 +41,20 @@ public interface ISysMenuService {
      */
     List<SysMenuVo> selectMenuManageList(SysMenuQuery query, Long userId);
 
+    /**
+     * 查询全部系统菜单列表
+     *
+     * @return 菜单列表
+     */
     List<SysMenuVo> selectAllMenuList();
 
     /**
-     * 角色授权菜单树：
-     * 无权限的模块不展示；若某菜单下仅有按钮/页面/菜单任一权限，则展开该菜单下全部子节点。
+     * 角色授权菜单树
+     * <p>无权限的模块不展示；若某菜单下仅有按钮/页面/菜单任一权限，则展开该菜单下全部子节点。</p>
      *
-     * @param userId 当前用户
-     * @param roleId 编辑中的角色，新增时传 null
+     * @param userId 当前用户ID
+     * @param roleId 编辑中的角色ID，新增时传 null
+     * @return 授权菜单树
      */
     List<SysMenuVo> selectRoleGrantMenuTree(Long userId, Long roleId);
 

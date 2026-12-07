@@ -14,6 +14,11 @@ const TAB_STYLE_OPTIONS: Array<{ label: string; value: TabsStyleType }> = [
   { label: "朴素", value: "plain" },
 ]
 
+/**
+ * 标签栏偏好：开关、持久化、拖拽、图标与风格。
+ *
+ * @returns JSX
+ */
 export default function TabbarSetting() {
   const dispatch = useAppDispatch()
   const tabbarEnable = useSelector((state: RootState) => state.preferences.tabbarEnable)
@@ -22,6 +27,7 @@ export default function TabbarSetting() {
   const tabbarShowIcon = useSelector((state: RootState) => state.preferences.tabbarShowIcon)
   const tabbarStyleType = useSelector((state: RootState) => state.preferences.tabbarStyleType)
 
+  /** 批量合并写入 preferences */
   function patch(partial: Partial<RootState["preferences"]>) {
     startTransition(() => {
       dispatch(setPreferences(partial))

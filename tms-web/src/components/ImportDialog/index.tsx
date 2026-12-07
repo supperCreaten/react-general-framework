@@ -67,7 +67,12 @@ function StepBlock(props: {
   )
 }
 
-/** 通用 Excel 导入弹窗：下载模板 / 校验策略 / 上传导入 / 下载错误日志 */
+/**
+ * 通用 Excel 导入弹窗：下载模板、选择校验入库策略、上传并展示导入结果与错误日志。
+ *
+ * @param props 模板下载、导入提交及关闭回调等
+ * @returns 分步导入对话框
+ */
 export default function ImportDialog(props: ImportDialogProps) {
   const { visible, title = "导入", templateFileName, onClose, downloadTemplate, importFile } = props
   const [partialCommit, setPartialCommit] = useState<boolean | null>(null)

@@ -70,6 +70,11 @@ function profileUiReducer(state: ProfileUiState, patch: Partial<ProfileUiState>)
   return { ...state, ...patch }
 }
 
+/**
+ * 个人中心「我的资料」：侧栏信息、基本资料与改密。
+ *
+ * @returns 个人资料页 JSX
+ */
 export default function MyProfilePage() {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()

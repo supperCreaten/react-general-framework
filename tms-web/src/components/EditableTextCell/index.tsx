@@ -6,7 +6,11 @@ export type { EditableTextCellProps, EditableTextCommitFn } from "@/interface/co
 
 /**
  * 可编辑文本单元格：输入用本地 state，失焦（单行还可回车）再写回表格。
+ *
  * 聚焦期间不同步外部 value，避免输入被打断。
+ *
+ * @param props 行标识、字段名、格式化规则与提交回调
+ * @returns 表格内 InputText
  */
 export const EditableTextCell = memo(function EditableTextCell(props: EditableTextCellProps) {
   const {

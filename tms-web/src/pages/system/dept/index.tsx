@@ -40,6 +40,11 @@ function toLazyDeptTableRows(list: DeptTableRow[] = []): DeptTableRow[] {
   return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTableRow[]
 }
 
+/**
+ * 部门管理树形列表页（搜索全树 / 默认根级懒加载）。
+ *
+ * @returns 部门管理页 JSX
+ */
 export default function DeptPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<DeptTableRow>>(null)

@@ -2,6 +2,7 @@ import type { TablePageResult } from "@/interface/hooks";
 import type { TableRowData } from "tdesign-react";
 import request from "@/utils/service";
 
+/** 操作日志 API */
 export default {
   /** 操作日志分页列表 */
   getOperLogList: <T extends TableRowData>(data: Record<string, unknown>) =>
@@ -12,7 +13,7 @@ export default {
   /** 批量删除操作日志 */
   deleteOperLog: <T = unknown>(data: { operIds: (number | string)[] }) =>
     request.post<T>("/api/operLog/delete", data),
-  /** 按保留天数清理历史操作日�?*/
+  /** 按保留天数清理历史操作日志 */
   cleanOperLog: <T = unknown>(data: { days: number }) =>
     request.post<T>("/api/operLog/clean", data),
 };

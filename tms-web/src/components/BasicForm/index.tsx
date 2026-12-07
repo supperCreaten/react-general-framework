@@ -144,6 +144,12 @@ function renderFormField(config: FormConfig, index: number): ReactNode {
 
 export type { BasicFormProps }
 
+/**
+ * 配置驱动的表单布局：按 formConfig 栅格排列字段，支持右侧 extra 工具区与 FormList。
+ *
+ * @param props 字段配置、校验规则及 Form 透传属性
+ * @returns TDesign Form 布局
+ */
 export default function BasicForm(props: BasicFormProps) {
   const {
     onReset,

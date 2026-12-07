@@ -82,6 +82,12 @@ const ParentDeptSelect = memo(function ParentDeptSelect({
 
 export type { AddDeptProps } from "@/interface"
 
+/**
+ * 部门新增 / 修改弹窗（共用）。
+ *
+ * @param props 弹窗可见性、标题、部门 ID、父级信息及关闭回调
+ * @returns 部门表单弹窗 JSX
+ */
 export default function AddDept(props: AddDeptProps) {
   const { visible, title, deptId, parentId, parentName, onClose } = props
   const [form] = Form.useForm()

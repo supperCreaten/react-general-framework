@@ -2,6 +2,7 @@ import type { TablePageResult } from "@/interface/hooks";
 import type { TableRowData } from "tdesign-react";
 import request from "@/utils/service";
 
+/** 字典管理 API */
 export default {
   /** 字典分页查询 */
   getDictPageQuery: <T extends TableRowData>(data: Record<string, unknown>) =>

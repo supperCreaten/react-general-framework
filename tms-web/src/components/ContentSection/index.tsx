@@ -8,21 +8,30 @@ export type { ContentSectionProps }
 
 type SlotProps = { children?: ReactNode }
 
+/** ContentSection 顶部插槽容器。 */
 function ContentSectionHeader({ children }: SlotProps) {
   return <>{children}</>
 }
 ContentSectionHeader.displayName = "ContentSection.Header"
 
+/** ContentSection 主内容插槽容器。 */
 function ContentSectionContent({ children }: SlotProps) {
   return <>{children}</>
 }
 ContentSectionContent.displayName = "ContentSection.Content"
 
+/** ContentSection 底部插槽容器。 */
 function ContentSectionFooter({ children }: SlotProps) {
   return <>{children}</>
 }
 ContentSectionFooter.displayName = "ContentSection.Footer"
 
+/**
+ * 页面内容区布局：支持 Header/Content/Footer 插槽、整页 loading 与高度铺满/随内容撑开。
+ *
+ * @param props 子插槽、Card 包裹与 loading 等
+ * @returns 带 Loading 包裹的内容布局
+ */
 function ContentSection(props: ContentSectionProps) {
   const { isContentFullCard = true, isFull = true, loading = false, children, className } = props
   const header = findSlot(children, "ContentSection.Header")

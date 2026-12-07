@@ -13,7 +13,10 @@ export type EditableSelectCellProps = {
 } & Omit<SelectProps, "value" | "onChange" | "options">
 
 /**
- * 可编辑下拉单元格：选项变更先写本地，弹层关闭后再提交表格，减少整表重渲。
+ * 可编辑下拉单元格：选项变更先写本地 state，弹层关闭后再提交表格，减少整表重渲染。
+ *
+ * @param props 行标识、字段名、选项与提交回调
+ * @returns 表格内 Select
  */
 export const EditableSelectCell = memo(function EditableSelectCell(props: EditableSelectCellProps) {
   const { rowId, field, value = "", options, placeholder = "请选择", onCommit, ...selectProps } = props

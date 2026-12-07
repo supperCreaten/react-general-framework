@@ -2,7 +2,12 @@ import type { VisibleCropInput } from "@/interface/common";
 
 export type { VisibleCropInput };
 
-/** 加载跨域图片（导出裁剪用） */
+/**
+ * 加载跨域图片（anonymous），供画布裁剪使用。
+ *
+ * @param url 图片地址
+ * @returns 加载完成的 HTMLImageElement
+ */
 export function createImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -13,14 +18,21 @@ export function createImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-/** 将角度转换为弧度（供 Canvas 旋转使用） */
+/**
+ * 将角度转换为弧度。
+ *
+ * @param degreeValue 角度值
+ * @returns 弧度值
+ */
 export function getRadianAngle(degreeValue: number) {
   return (degreeValue * Math.PI) / 180;
 }
 
 /**
- * 按舞台上的固定图片 + 可移动正方形裁剪框导出高清 Blob。
- * 图片以 cover 铺满舞台，再应用 zoom / rotation；裁剪框为舞台坐标。
+ * 按舞台上的 cover 图片与正方形裁剪框导出 PNG Blob（含 zoom、rotation）。
+ *
+ * @param input 舞台尺寸、裁剪框、原图尺寸与变换参数
+ * @returns PNG Blob；尺寸非法或无法创建 context 时返回 null
  */
 export async function cropVisibleRegion(input: VisibleCropInput): Promise<Blob | null> {
   const { imageSrc, stageWidth, stageHeight, box, naturalWidth, naturalHeight, zoom, rotation } =

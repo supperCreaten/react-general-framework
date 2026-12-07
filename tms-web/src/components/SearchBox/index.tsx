@@ -10,6 +10,12 @@ import type { SearchBoxProps, SearchBoxRef } from "@/interface/components"
 
 export type { SearchBoxProps, SearchBoxRef }
 
+/**
+ * 在执行任务前后切换 loading 状态，确保 finally 中恢复。
+ *
+ * @param setLoading 设置 loading 的 state 更新函数
+ * @param task 查询或重置等同步/异步任务
+ */
 async function withLoading(setLoading: (v: boolean) => void, task: () => void | Promise<void>) {
   setLoading(true)
   try {
@@ -19,6 +25,13 @@ async function withLoading(setLoading: (v: boolean) => void, task: () => void | 
   }
 }
 
+/**
+ * 列表页搜索区：基于 BasicForm 渲染可展开/收起的筛选项，并提供查询与重置。
+ *
+ * @param props 表单配置、查询回调与工具栏扩展等
+ * @param ref 转发底层 Form 实例，便于外部取值或校验
+ * @returns 搜索表单与操作按钮区域
+ */
 const SearchBox = forwardRef<SearchBoxRef, SearchBoxProps>(function SearchBox(
   {
     formConfig,

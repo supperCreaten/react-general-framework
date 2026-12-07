@@ -39,7 +39,12 @@ function formatInputValue(raw: string, options: FormatOptions) {
   return next
 }
 
-/** Input / Textarea 二次封装：默认去空格；可自定义 inputRule，否则按 decimalPlaces 走小数过滤 */
+/**
+ * Input / Textarea 二次封装：默认去空格，支持自定义 inputRule 或按小数位过滤。
+ *
+ * @param props 含 textarea 分支及过滤相关扩展属性
+ * @returns TDesign Input 或 Textarea
+ */
 export default function InputText(props: InputTextProps) {
   if (props.textarea) {
     const { textarea: _textarea, filterSpace = true, inputRule, onChange, onBlur, ...rest } = props

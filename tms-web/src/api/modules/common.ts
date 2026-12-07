@@ -1,6 +1,7 @@
 import type { AxiosRequestConfig } from "axios";
 import request from "@/utils/service";
 
+/** 登录与通用 API */
 export default {
   /** 用户登录 */
   login: <T = unknown>(data: Record<string, unknown>) =>
@@ -29,10 +30,7 @@ export default {
   /** 解密后端返回的敏感字段密文 */
   decryptSensitive: <T = unknown>(data: { cipherText: string; secretKey: string }) =>
     request.post<T>("/api/decryptSensitive", data),
-  /**
-   * 通用文件上传
-   * @param data FormData
-   */
+  /** 通用文件上传 */
   uploadApi: <T = unknown>(data: FormData, config?: AxiosRequestConfig) =>
     request.post<T>("/api/upload", data, config),
 };

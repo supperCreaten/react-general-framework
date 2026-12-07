@@ -69,6 +69,11 @@ async function loadDeptChildren(parentId: string | number) {
   return toLazyDeptNodes(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [])
 }
 
+/**
+ * 用户管理列表页：左侧部门树筛选，右侧用户表格与弹窗操作。
+ *
+ * @returns 用户管理页 JSX
+ */
 export default function UserPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<UserRow>>(null)

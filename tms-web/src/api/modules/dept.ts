@@ -1,5 +1,6 @@
 import request from "@/utils/service";
 
+/** 部门管理 API */
 export default {
   /** 部门列表（支持懒加载/条件查询） */
   getDepts: <T = unknown>(data?: Record<string, unknown>) =>

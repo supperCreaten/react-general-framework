@@ -19,7 +19,7 @@ import com.tms.common.utils.StringUtils;
 import com.tms.system.system.mapper.SysMenuMapper;
 
 /**
- * User permission handler
+ * 用户权限处理
  *
  * @author tms
  */
@@ -35,7 +35,10 @@ public class SysPermissionService {
     private SysMenuMapper menuMapper;
 
     /**
-     * 获取角色权限
+     * 获取用户角色权限标识集合
+     *
+     * @param user 用户信息
+     * @return 角色权限标识集合
      */
     public Set<String> getRolePermission(SysUserVo user) {
         Set<String> roles = new HashSet<String>();
@@ -48,7 +51,11 @@ public class SysPermissionService {
     }
 
     /**
-     * 获取菜单权限
+     * 获取用户菜单权限标识集合
+     * <p>超级管理员返回全部菜单权限标识；普通用户按有效角色批量查询权限并回填到角色对象。</p>
+     *
+     * @param user 用户信息
+     * @return 菜单权限标识集合
      */
     public Set<String> getMenuPermission(SysUserVo user) {
         Set<String> perms = new HashSet<String>();
@@ -82,7 +89,12 @@ public class SysPermissionService {
         return perms;
     }
 
-    /** 一次查出多角色权限并按 roleId 分组 */
+    /**
+     * 按角色 ID 批量查询菜单权限并按角色分组
+     *
+     * @param roleIds 角色 ID 列表
+     * @return 角色 ID 到权限标识集合的映射
+     */
     private Map<Long, Set<String>> loadPermsByRoleIds(List<Long> roleIds) {
         Map<Long, Set<String>> permsByRole = new HashMap<>();
         List<Map<String, Object>> rows = menuMapper.selectMenuPermsByRoleIds(roleIds);

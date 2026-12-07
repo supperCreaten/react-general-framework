@@ -183,6 +183,12 @@ function UserRoleSelect() {
 
 export type { AddUserProps } from "@/interface"
 
+/**
+ * 用户新增 / 修改弹窗（共用）。
+ *
+ * @param props 弹窗参数与默认部门
+ * @returns 用户表单弹窗 JSX
+ */
 export default function AddUser(props: AddUserProps) {
   const { visible, title, userId, defaultDeptId, defaultDeptName, onClose } = props
   const [form] = Form.useForm()

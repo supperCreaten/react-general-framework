@@ -22,7 +22,10 @@ public class SysPostServiceImpl implements ISysPostService {
     private SysPostMapper postMapper;
 
     /**
-     * 查询岗位列表
+     * 查询岗位信息集合
+     *
+     * @param query 岗位查询条件
+     * @return 岗位列表
      */
     @Override
     public List<SysPostVo> selectPostList(SysPostQuery query) {
@@ -30,7 +33,10 @@ public class SysPostServiceImpl implements ISysPostService {
     }
 
     /**
-     * 根据ID查询岗位
+     * 通过岗位ID查询岗位信息
+     *
+     * @param postId 岗位ID
+     * @return 岗位信息
      */
     @Override
     public SysPostVo selectPostById(Long postId) {
@@ -38,7 +44,10 @@ public class SysPostServiceImpl implements ISysPostService {
     }
 
     /**
-     * 校验岗位名称唯一
+     * 校验岗位名称
+     *
+     * @param post 岗位信息
+     * @return 结果
      */
     @Override
     public boolean checkPostNameUnique(SysPostSaveReq post) {
@@ -51,7 +60,10 @@ public class SysPostServiceImpl implements ISysPostService {
     }
 
     /**
-     * 校验岗位编码唯一
+     * 校验岗位编码
+     *
+     * @param post 岗位信息
+     * @return 结果
      */
     @Override
     public boolean checkPostCodeUnique(SysPostSaveReq post) {
@@ -64,7 +76,10 @@ public class SysPostServiceImpl implements ISysPostService {
     }
 
     /**
-     * 新增岗位
+     * 新增保存岗位信息
+     *
+     * @param post 岗位信息
+     * @return 结果
      */
     @Override
     public int insertPost(SysPostSaveReq post) {
@@ -75,7 +90,10 @@ public class SysPostServiceImpl implements ISysPostService {
     }
 
     /**
-     * 修改岗位
+     * 修改保存岗位信息
+     *
+     * @param post 岗位信息
+     * @return 结果
      */
     @Override
     public int updatePost(SysPostSaveReq post) {
@@ -83,7 +101,10 @@ public class SysPostServiceImpl implements ISysPostService {
     }
 
     /**
-     * 删除岗位
+     * 删除岗位信息
+     *
+     * @param postId 岗位ID
+     * @return 结果
      */
     @Override
     public int deletePostById(Long postId) {

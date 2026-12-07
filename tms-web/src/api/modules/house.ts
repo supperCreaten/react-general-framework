@@ -2,6 +2,7 @@ import type { TablePageResult } from "@/interface/hooks";
 import type { TableRowData } from "tdesign-react";
 import request from "@/utils/service";
 
+/** 房屋信息 API */
 export default {
   /** 房屋信息分页查询 */
   getHousePageQuery: <T extends TableRowData>(data: Record<string, unknown>) =>

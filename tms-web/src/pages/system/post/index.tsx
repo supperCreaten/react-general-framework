@@ -11,6 +11,11 @@ import { getParams, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import AddPost from "./components/AddPost"
 
+/**
+ * 岗位管理分页列表页。
+ *
+ * @returns 岗位管理页 JSX
+ */
 export default function PostPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<PostRow>>(null)

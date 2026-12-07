@@ -1,6 +1,9 @@
 /**
  * 自动合并 `./modules/*.ts` 的 default 导出，新增模块文件即可，无需改此文件。
  * 新增 `modules/*.ts` 后，请把该文件的 default 类型并入下方的 `Api` 交叉类型。
+ *
+ * 仍使用 eager：各 module 仅为轻量 request 封装，且业务侧同步调用 `api.xxx()`。
+ * 真正的大体积数据（如全国区划）已改为组件内异步加载。
  */
 const modules = import.meta.glob("./modules/*.ts", { eager: true, import: "default" });
 

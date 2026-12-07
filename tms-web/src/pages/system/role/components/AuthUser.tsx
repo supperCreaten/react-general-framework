@@ -11,6 +11,12 @@ import InputText from "@/components/InputText"
 
 export type { AuthUserProps } from "@/interface"
 
+/**
+ * 为角色批量分配用户的弹窗。
+ *
+ * @param props 角色 ID、名称与关闭回调
+ * @returns 分配用户弹窗 JSX
+ */
 export default function AuthUser(props: AuthUserProps) {
   const { visible, roleId, roleName, onClose } = props
   const searchRef = useRef<SearchBoxRef>(null)

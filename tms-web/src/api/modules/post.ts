@@ -2,6 +2,7 @@ import type { TablePageResult } from "@/interface/hooks";
 import type { TableRowData } from "tdesign-react";
 import request from "@/utils/service";
 
+/** 岗位管理 API */
 export default {
   /** 岗位分页列表 */
   getPostList: <T extends TableRowData>(data: Record<string, unknown>) =>

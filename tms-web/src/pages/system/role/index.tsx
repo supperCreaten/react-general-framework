@@ -19,6 +19,11 @@ type RoleTableRow = RoleRow & {
   createBy?: string
 }
 
+/**
+ * 角色管理分页列表页。
+ *
+ * @returns 角色管理页 JSX
+ */
 export default function RolePage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<RoleTableRow>>(null)

@@ -32,7 +32,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     private SysDeptMapper deptMapper;
 
     /**
-     * 查询部门列表
+     * 查询部门管理数据
+     *
+     * @param query 部门查询条件
+     * @return 部门列表
      */
     @Override
     public List<SysDeptVo> selectDeptList(SysDeptQuery query) {
@@ -40,7 +43,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 构建部门树
+     * 查询部门树结构信息
+     *
+     * @param depts 部门列表
+     * @return 部门树结构列表
      */
     @Override
     public List<SysDeptVo> buildDeptTree(List<SysDeptVo> depts) {
@@ -77,7 +83,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 构建部门下拉树
+     * 构建前端所需要下拉树结构
+     *
+     * @param depts 部门列表
+     * @return 下拉树结构列表
      */
     @Override
     public List<TreeSelect> buildDeptTreeSelect(List<SysDeptVo> depts) {
@@ -86,7 +95,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 根据ID查询部门
+     * 根据部门ID查询信息
+     *
+     * @param deptId 部门ID
+     * @return 部门信息
      */
     @Override
     public SysDeptVo selectDeptById(Long deptId) {
@@ -94,7 +106,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 是否存在子部门
+     * 是否存在部门子节点
+     *
+     * @param deptId 部门ID
+     * @return 结果 true 存在 false 不存在
      */
     @Override
     public boolean hasChildByDeptId(Long deptId) {
@@ -102,7 +117,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 校验部门名称唯一
+     * 校验部门名称是否唯一
+     *
+     * @param dept 部门保存参数
+     * @return 结果
      */
     @Override
     public boolean checkDeptNameUnique(SysDeptSaveReq dept) {
@@ -116,7 +134,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 新增部门
+     * 新增保存部门信息
+     *
+     * @param dept 部门保存参数
+     * @return 结果
      */
     @Override
     public int insertDept(SysDeptSaveReq dept) {
@@ -142,7 +163,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 修改部门
+     * 修改保存部门信息
+     *
+     * @param dept 部门保存参数
+     * @return 结果
      */
     @Override
     public int updateDept(SysDeptSaveReq dept) {
@@ -169,6 +193,11 @@ public class SysDeptServiceImpl implements ISysDeptService {
         return result;
     }
 
+    /**
+     * 根据祖先链将上级部门状态置为正常
+     *
+     * @param dept 当前部门保存参数（含 ancestors）
+     */
     private void updateParentDeptStatusNormal(SysDeptSaveReq dept) {
         String ancestors = dept.getAncestors();
         if (StringUtils.isEmpty(ancestors)) {
@@ -183,7 +212,11 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 更新子部门祖先链
+     * 当部门祖先链变更时，批量更新其所有子部门的 ancestors 字段
+     *
+     * @param deptId        部门 ID
+     * @param newAncestors  新的祖先链
+     * @param oldAncestors  旧的祖先链（用于替换）
      */
     public void updateDeptChildren(Long deptId, String newAncestors, String oldAncestors) {
         List<SysDeptVo> children = deptMapper.selectChildrenDeptById(deptId);
@@ -200,13 +233,22 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 删除部门
+     * 删除部门管理信息
+     *
+     * @param deptId 部门ID
+     * @return 结果
      */
     @Override
     public int deleteDeptById(Long deptId) {
         return deptMapper.deleteDeptById(deptId);
     }
 
+    /**
+     * 部门 VO 转下拉树节点
+     *
+     * @param dept 部门信息
+     * @return 下拉树节点
+     */
     private TreeSelect toTreeSelect(SysDeptVo dept) {
         TreeSelect node = new TreeSelect();
         node.setId(dept.getDeptId());
@@ -219,6 +261,13 @@ public class SysDeptServiceImpl implements ISysDeptService {
         return node;
     }
 
+    /**
+     * 递归挂载子部门，防止环路重复访问
+     *
+     * @param childMap 父部门 ID 到子部门列表的映射
+     * @param dept     当前部门节点
+     * @param visited  已访问的部门 ID 集合
+     */
     private void attachChildDepts(Map<Long, List<SysDeptVo>> childMap, SysDeptVo dept, Set<Long> visited) {
         if (dept.getDeptId() == null || !visited.add(dept.getDeptId())) {
             return;

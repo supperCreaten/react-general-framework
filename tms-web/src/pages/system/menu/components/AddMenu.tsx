@@ -146,6 +146,12 @@ function MenuIconSelect() {
   )
 }
 
+/**
+ * 菜单新增 / 修改弹窗（共用）。
+ *
+ * @param props 弹窗参数、menuId 与父级名称
+ * @returns 菜单表单弹窗 JSX
+ */
 export default function AddMenu(props: AddMenuProps) {
   const { visible, title, menuId, parentName, onClose } = props
   const [form] = Form.useForm()

@@ -3,6 +3,7 @@ import type { MenuTreeNode } from "@/interface/system";
 import type { TableRowData } from "tdesign-react";
 import request from "@/utils/service";
 
+/** 角色管理 API */
 export default {
   /** 角色分页列表 */
   getRoleList: <T extends TableRowData>(data: Record<string, unknown>) =>

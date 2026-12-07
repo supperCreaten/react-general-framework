@@ -60,6 +60,12 @@ function addRoleReducer(state: AddRoleState, patch: Partial<AddRoleState>): AddR
   return { ...state, ...patch }
 }
 
+/**
+ * 角色新增 / 修改弹窗（含菜单权限树）。
+ *
+ * @param props 弹窗参数与 roleId
+ * @returns 角色表单弹窗 JSX
+ */
 export default function AddRole(props: AddRoleProps) {
   const { visible, title, roleId, onClose } = props
   const [form] = Form.useForm()

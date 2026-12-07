@@ -1,7 +1,9 @@
 import NProgress from "nprogress";
 import "nprogress/nprogress.css";
 
-/** 顶部路由切换进度条（NProgress 全局单例，已配置动画参数） */
+/**
+ * 对齐 react-antd-admin `src/utils/progress`
+ */
 NProgress.configure({
   easing: "ease",
   speed: 500,
@@ -10,4 +12,7 @@ NProgress.configure({
   minimum: 0.3,
 });
 
+/**
+ * 已按项目约定 configure 的 NProgress 单例，用于路由/请求进度条。
+ */
 export { NProgress };

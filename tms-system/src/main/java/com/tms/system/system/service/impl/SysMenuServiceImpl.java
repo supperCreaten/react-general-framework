@@ -62,7 +62,11 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 查询系统菜单列表
+     * 根据用户查询系统菜单列表
+     *
+     * @param query  菜单查询条件
+     * @param userId 用户ID
+     * @return 菜单列表
      */
     @Override
     public List<SysMenuVo> selectMenuList(SysMenuQuery query, Long userId) {
@@ -78,7 +82,11 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 菜单管理列表
+     * 菜单管理列表（懒加载返回直属子级，否则返回树）
+     *
+     * @param query  菜单查询条件
+     * @param userId 用户ID
+     * @return 菜单树或子级
      */
     @Override
     public List<SysMenuVo> selectMenuManageList(SysMenuQuery query, Long userId) {
@@ -108,9 +116,12 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 角色授权菜单树。
-     * <p>规则：当前用户（及编辑角色）没有任何权限的模块不展示；
-     * 只要在某「目录/菜单」下有任意按钮/页面/菜单权限，则展示该节点下全部子项，便于勾选与回显。</p>
+     * 角色授权菜单树
+     * <p>无权限的模块不展示；若某菜单下仅有按钮/页面/菜单任一权限，则展开该菜单下全部子节点。</p>
+     *
+     * @param userId 当前用户ID
+     * @param roleId 编辑中的角色ID，新增时传 null
+     * @return 授权菜单树
      */
     @Override
     public List<SysMenuVo> selectRoleGrantMenuTree(Long userId, Long roleId) {
@@ -167,7 +178,12 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 种子权限所在「目录/菜单」补全其全部子孙，并补齐祖先链路。
+     * 种子权限所在「目录/菜单」补全其全部子孙，并补齐祖先链路
+     *
+     * @param seedIds            已勾选或已授权的菜单 ID 集合
+     * @param byId               菜单 ID 到菜单对象的映射
+     * @param childrenByParent   父菜单 ID 到子菜单列表的映射
+     * @return 应纳入授权树的菜单 ID 集合
      */
     private Set<Long> completeRoleGrantScope(
             Set<Long> seedIds,
@@ -196,7 +212,11 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 从当前节点向上找到最近的目录/菜单，作为补全范围根。
+     * 从当前节点向上找到最近的目录/菜单，作为补全范围根
+     *
+     * @param menuId 起始菜单 ID
+     * @param byId   菜单 ID 到菜单对象的映射
+     * @return 范围根菜单；找不到时返回起始节点或 null
      */
     private SysMenuVo findRoleGrantScopeRoot(Long menuId, Map<Long, SysMenuVo> byId) {
         SysMenuVo current = byId.get(menuId);
@@ -214,6 +234,13 @@ public class SysMenuServiceImpl implements ISysMenuService {
         return byId.get(menuId);
     }
 
+    /**
+     * 将菜单自身及全部子孙菜单 ID 加入授权范围集合
+     *
+     * @param menuId           当前菜单 ID
+     * @param childrenByParent   父菜单 ID 到子菜单列表的映射
+     * @param includeIds         待纳入的菜单 ID 集合
+     */
     private void addSelfAndDescendants(
             Long menuId,
             Map<Long, List<SysMenuVo>> childrenByParent,
@@ -306,8 +333,10 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 只勾了按钮：路由里只留该按钮所属菜单。
-     * 勾了页面：页面和它所属的菜单都留。按钮本身不留。
+     * 过滤授权路由菜单：只勾按钮时保留所属菜单；勾页面时保留页面及其菜单；按钮本身不进路由
+     *
+     * @param granted 用户已授权的菜单列表
+     * @return 用于构建前端路由的菜单列表
      */
     private List<SysMenuVo> retainAuthRouteMenus(List<SysMenuVo> granted) {
         if (granted == null || granted.isEmpty()) {
@@ -343,7 +372,11 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 从按钮或页面向上找到类型为菜单的节点。中间的页面不当作所属菜单。
+     * 从按钮或页面向上找到类型为菜单的节点（中间页面不作为所属菜单）
+     *
+     * @param node   当前节点
+     * @param loaded 已加载菜单缓存
+     * @return 所属菜单节点；未找到时返回 null
      */
     private SysMenuVo findOwningMenu(SysMenuVo node, Map<Long, SysMenuVo> loaded) {
         Long parentId = node.getParentId();
@@ -378,7 +411,10 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 构建授权路由（字段不变；顺序 menuId、menuName … children，对齐若依展示习惯）
+     * 构建授权路由（对齐 server /api/authRoutes 返回结构）
+     *
+     * @param menus 菜单树
+     * @return 前端 MenuInfo 结构
      */
     @Override
     public List<AuthMenuVo> buildAuthRoutes(List<SysMenuVo> menus) {
@@ -413,6 +449,12 @@ public class SysMenuServiceImpl implements ISysMenuService {
         return result;
     }
 
+    /**
+     * 菜单类型编码转前端路由使用的数值类型
+     *
+     * @param menuType 菜单类型编码
+     * @return 前端 menuType；无法识别时返回 null
+     */
     private Integer parseMenuType(String menuType) {
         if (StringUtils.isEmpty(menuType)) {
             return 0;
@@ -425,7 +467,10 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 对齐 server resolveMenuComponent
+     * 解析前端授权路由组件路径（对齐 server resolveMenuComponent）
+     *
+     * @param menu 菜单信息
+     * @return 组件路径
      */
     private String resolveAuthComponent(SysMenuVo menu) {
         if (StringUtils.isNotEmpty(menu.getComponent())) {
@@ -493,6 +538,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
 
     /**
      * 菜单节点转为树选择结构，并递归子节点
+     *
+     * @param menu 菜单信息
+     * @return 下拉树节点
      */
     private TreeSelect toTreeSelect(SysMenuVo menu) {
         TreeSelect node = new TreeSelect();
@@ -518,6 +566,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
 
     /**
      * 菜单详情
+     *
+     * @param menuId 菜单ID
+     * @return 菜单详情
      */
     @Override
     public SysMenuVo selectMenuVoById(Long menuId) {
@@ -548,6 +599,12 @@ public class SysMenuServiceImpl implements ISysMenuService {
         return result > 0;
     }
 
+    /**
+     * 沿父级菜单递归拼接路由 path，用于生成权限前缀
+     *
+     * @param parentId 父菜单 ID
+     * @return 由冒号分隔的路由 path 链
+     */
     public String generatePermsToPath(Long parentId) {
         String path = null;
         SysMenuVo sysMenuVo = menuMapper.selectMenuById(parentId);
@@ -559,13 +616,23 @@ public class SysMenuServiceImpl implements ISysMenuService {
         return path;
     }
 
+    /**
+     * 根据父级 path 链与当前 path 生成权限标识
+     *
+     * @param menu 菜单保存参数
+     * @return 权限标识字符串
+     */
     public String getPerms(SysMenuSaveReq menu) {
         Long parentId = menu.getParentId();
         String path = menu.getPath();
         String result = generatePermsToPath(parentId);
         return result + ':' + path;
     }
-    /** 页面和按钮的权限标识都由上级路由地址与自身路由地址拼接，如 order + create → order:create。 */
+    /**
+     * 页面和按钮的权限标识由上级路由 path 与自身 path 拼接（如 order + create → order:create）
+     *
+     * @param menu 菜单保存参数
+     */
     private void fillPermsFromPath(SysMenuSaveReq menu) {
         String menuType = menu.getMenuType();
         if (MenuType.BUTTON.getCode().equals(menuType) || MenuType.PAGE.getCode().equals(menuType)) {
@@ -586,6 +653,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
 
     /**
      * 修改保存菜单信息
+     *
+     * @param menu 菜单保存参数
+     * @return 结果
      */
     @Override
     public int updateMenu(SysMenuSaveReq menu) {
@@ -649,6 +719,9 @@ fillPermsFromPath(menu);
 
     /**
      * 校验菜单名称是否唯一
+     *
+     * @param menu 菜单保存参数
+     * @return 结果
      */
     @Override
     public boolean checkMenuNameUnique(SysMenuSaveReq menu) {
@@ -673,6 +746,15 @@ fillPermsFromPath(menu);
         return isRouteConfigUnique(menu.getMenuId(), menu.getParentId(), path, routeName);
     }
 
+    /**
+     * 校验同级 path 与 routeName 组合是否唯一
+     *
+     * @param menuIdValue 当前菜单 ID（新增时为 null）
+     * @param parentId    父菜单 ID
+     * @param path        路由 path
+     * @param routeName   路由名称
+     * @return 唯一返回 true，否则 false
+     */
     private boolean isRouteConfigUnique(Long menuIdValue, Long parentId, String path, String routeName) {
         long menuId = StringUtils.isNull(menuIdValue) ? -1L : menuIdValue;
         List<SysMenuVo> sysMenuList = menuMapper.selectMenusByPathOrRouteName(path, routeName);
@@ -694,6 +776,9 @@ fillPermsFromPath(menu);
 
     /**
      * 校验路由组合是否唯一
+     *
+     * @param menu 菜单保存参数
+     * @return 结果
      */
     @Override
     public boolean checkRouteConfigUnique(SysMenuSaveReq menu) {
@@ -734,8 +819,11 @@ fillPermsFromPath(menu);
     }
 
     /**
-     * 上级菜单不在当前列表中时，按 parentId 逐层查询并补齐，直到目标父节点。
-     * 上级都已存在时返回原列表，不再查库。
+     * 上级菜单不在当前列表中时，按 parentId 逐层查询并补齐，直到目标父节点；已齐全则直接返回
+     *
+     * @param menus    菜单列表
+     * @param parentId 目标父节点 ID
+     * @return 补齐祖先后的菜单列表
      */
     private List<SysMenuVo> fillAncestorMenus(List<SysMenuVo> menus, Long parentId) {
         if (menus == null || menus.isEmpty()) {
@@ -796,7 +884,11 @@ fillPermsFromPath(menu);
     }
 
     /**
-     * 把已按父节点分组的子菜单挂到当前节点上。
+     * 把已按父节点分组的子菜单挂到当前节点上
+     *
+     * @param childMenuMap    父菜单 ID 到子菜单列表的映射
+     * @param menu            当前菜单节点
+     * @param visitedMenuIds  已访问菜单 ID，防止环路
      */
     private void attachChildMenus(Map<Long, List<SysMenuVo>> childMenuMap, SysMenuVo menu, Set<Long> visitedMenuIds) {
         // 没有主键或已经挂过的节点不再向下走，避免父子互相引用时死循环
@@ -834,7 +926,11 @@ fillPermsFromPath(menu);
     }
 
     /**
-     * 得到子节点列表
+     * 得到当前菜单在平面列表中的直接子节点
+     *
+     * @param menus 菜单平面列表
+     * @param menu  当前菜单
+     * @return 子菜单列表
      */
     private List<SysMenuVo> getChildList(List<SysMenuVo> menus, SysMenuVo menu) {
         List<SysMenuVo> childMenus = new ArrayList<>();
@@ -847,7 +943,11 @@ fillPermsFromPath(menu);
     }
 
     /**
-     * 判断是否有子节点
+     * 判断当前菜单在平面列表中是否存在子节点
+     *
+     * @param menus 菜单平面列表
+     * @param menu  当前菜单
+     * @return 存在子节点返回 true，否则 false
      */
     private boolean hasChild(List<SysMenuVo> menus, SysMenuVo menu) {
         return !getChildList(menus, menu).isEmpty();

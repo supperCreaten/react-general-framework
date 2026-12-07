@@ -121,7 +121,10 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 用户详情
+     * 用户详情（管理端出参）
+     *
+     * @param userId 用户ID
+     * @return 用户详情
      */
     @Override
     public SysUserVo selectUserVoById(Long userId) {
@@ -165,6 +168,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 校验用户名称是否唯一
+     *
+     * @param user 用户保存参数
+     * @return 结果
      */
     @Override
     public boolean checkUserNameUnique(SysUserSaveReq user) {
@@ -195,6 +201,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 校验手机号码是否唯一
+     *
+     * @param user 用户保存参数
+     * @return 结果
      */
     @Override
     public boolean checkPhoneUnique(SysUserSaveReq user) {
@@ -224,6 +233,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 校验email是否唯一
+     *
+     * @param user 用户保存参数
+     * @return 结果
      */
     @Override
     public boolean checkEmailUnique(SysUserSaveReq user) {
@@ -249,6 +261,8 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 校验用户是否允许操作
+     *
+     * @param userId 用户ID
      */
     @Override
     public void checkUserAllowed(Long userId) {
@@ -269,6 +283,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 新增保存用户信息
+     *
+     * @param req 用户保存参数
+     * @return 结果
      */
     @Override
     @Transactional
@@ -281,7 +298,12 @@ public class SysUserServiceImpl implements ISysUserService {
         return insertPreparedUser(req);
     }
 
-    /** 补齐账号与密文后写入用户，并保存角色关系 */
+    /**
+     * 补齐账号与密文后写入用户，并保存角色关系
+     *
+     * @param req 用户保存参数
+     * @return 结果
+     */
     private int insertPreparedUser(SysUserSaveReq req) {
         normalizeUser(req);
         fillSensitiveCrypto(req);
@@ -318,6 +340,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 修改保存用户信息
+     *
+     * @param req 用户保存参数
+     * @return 结果
      */
     @Override
     @Transactional
@@ -331,7 +356,12 @@ public class SysUserServiceImpl implements ISysUserService {
         return updatePreparedUser(req);
     }
 
-    /** 补齐账号与密文后更新用户，并重建角色关系 */
+    /**
+     * 补齐账号与密文后更新用户，并重建角色关系
+     *
+     * @param req 用户保存参数
+     * @return 结果
+     */
     private int updatePreparedUser(SysUserSaveReq req) {
         normalizeUser(req);
         fillSensitiveCrypto(req);
@@ -355,6 +385,8 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 用户授权角色
+     *
+     * @param req 用户授权角色请求
      */
     @Override
     @Transactional
@@ -376,6 +408,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 修改用户状态
+     *
+     * @param req 状态参数
+     * @return 结果
      */
     @Override
     public int updateUserStatus(SysUserStatusReq req) {
@@ -398,7 +433,12 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 修改用户头像：存 sys_file 地址，不写用户表
+     * 修改用户头像
+     *
+     * @param userId 用户ID
+     * @param avatarFile 头像文件
+     * @param fullFile 原图文件（可空）
+     * @return 主头像访问地址
      */
     @Override
     public String updateUserAvatar(Long userId, org.springframework.web.multipart.MultipartFile avatarFile,
@@ -436,6 +476,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 重置用户密码
+     *
+     * @param req 重置密码参数
+     * @return 结果
      */
     @Override
     public int resetPwd(SysUserResetPwdReq req) {
@@ -464,7 +507,12 @@ public class SysUserServiceImpl implements ISysUserService {
         this.insertUserRole(user.getUserId(), user.getRoleIds());
     }
 
-    /** 查询结果或导入行转成写入参数。登录名优先用 account，没有则用 userName */
+    /**
+     * 查询结果或导入行转成写入参数（登录名优先 account，否则 userName）
+     *
+     * @param user 用户信息
+     * @return 用户保存参数
+     */
     private SysUserSaveReq toSaveReq(SysUserVo user) {
         SysUserSaveReq req = new SysUserSaveReq();
         req.setUserId(user.getUserId());
@@ -494,7 +542,9 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 入库前补齐账号字段。昵称缺省用登录账号，性别、年龄、地址、邮箱缺省给空值，避免非空列写入失败。
+     * 入库前补齐账号字段（昵称缺省为登录账号，性别、年龄、地址、邮箱等缺省为空值）
+     *
+     * @param user 用户保存参数
      */
     private void normalizeUser(SysUserSaveReq user) {
         if (StringUtils.isEmpty(user.getNickName())) {
@@ -519,6 +569,8 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 按明文手机号/身份证生成并写入密文与密钥（脱敏值或空值不处理）
+     *
+     * @param user 用户保存参数
      */
     private void fillSensitiveCrypto(SysUserSaveReq user) {
         String phone = user.getPhone();

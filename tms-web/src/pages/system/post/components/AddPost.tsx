@@ -79,6 +79,12 @@ function DeptSelect({ form }: { form: FormInstance }) {
 
 export type { AddPostProps } from "@/interface"
 
+/**
+ * 岗位新增 / 修改弹窗（共用）。
+ *
+ * @param props 弹窗参数与 postId
+ * @returns 岗位表单弹窗 JSX
+ */
 export default function AddPost(props: AddPostProps) {
   const { visible, title, postId, onClose } = props
   const [form] = Form.useForm()

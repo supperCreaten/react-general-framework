@@ -22,6 +22,12 @@ function LoginPasswordStrengthHelp({ form }: { form: FormInstance }) {
   return <PasswordStrengthHint password={password} />;
 }
 
+/**
+ * 登录页未登录态下的修改密码表单。
+ *
+ * @param props.onBackToLogin 改密成功或点击返回时回到登录视图
+ * @returns 改密表单 JSX
+ */
 export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordFormProps) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);

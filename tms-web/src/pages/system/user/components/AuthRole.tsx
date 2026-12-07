@@ -20,6 +20,12 @@ function authRoleReducer(state: AuthRoleState, patch: Partial<AuthRoleState>): A
   return { ...state, ...patch }
 }
 
+/**
+ * 为用户分配角色的授权弹窗。
+ *
+ * @param props 用户 ID、展示名与关闭回调
+ * @returns 分配角色弹窗 JSX
+ */
 export default function AuthRole(props: AuthRoleProps) {
   const { visible, userId, userName, onClose } = props
   const [state, dispatch] = useReducer(authRoleReducer, initialState)

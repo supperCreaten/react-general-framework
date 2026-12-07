@@ -215,8 +215,8 @@ public interface ISysUserService
     public int updateUserProfile(SysUserVo user);
 
     /**
-     * 修改用户头像
-     * 
+     * 修改用户头像（落盘并写入 sys_file 地址，不写用户表）
+     *
      * @param userId 用户ID
      * @param avatarFile 头像文件
      * @param fullFile 原图文件（可空）
@@ -227,11 +227,10 @@ public interface ISysUserService
 
     /**
      * 更新用户登录信息（IP和登录时间）
-     * 
+     *
      * @param userId 用户ID
      * @param loginIp 登录IP地址
      * @param loginDate 登录时间
-     * @return 结果
      */
     public void updateLoginInfo(Long userId, String loginIp, Date loginDate);
 

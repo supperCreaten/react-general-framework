@@ -5,6 +5,12 @@ import { clsx } from "clsx"
 
 type SlotProps = { children?: ReactNode }
 
+/**
+ * 创建仅透传 children 的具名插槽组件。
+ *
+ * @param displayName 用于 parse 时识别的 displayName
+ * @returns 插槽组件
+ */
 function createSlot(displayName: string) {
   function Slot({ children }: SlotProps) {
     return <>{children}</>
@@ -73,6 +79,12 @@ function parseTableSectionSlots(children: ReactNode) {
   return { header, footer, toolbarLeft, toolbarRight, content: contentNodes }
 }
 
+/**
+ * 列表页标准布局：头、工具栏、主内容区与底部分区插槽，主区默认 Card 包裹。
+ *
+ * @param props 子插槽、是否 Card 包裹内容区及 className
+ * @returns 纵向 flex 布局容器
+ */
 function TableSection(props: TableSectionProps) {
   const { children, isContentFullCard = true, className } = props
   const { header, footer, toolbarLeft, toolbarRight, content } = parseTableSectionSlots(children)

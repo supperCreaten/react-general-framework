@@ -6,6 +6,12 @@ import { cn } from "@/utils/methods"
 
 export type { LayoutTitleProps }
 
+/**
+ * 带品牌色竖条标题的 Card 区块，支持展开收起与标题旁操作区。
+ *
+ * @param props 标题、子内容、折叠受控/非受控及内边距样式
+ * @returns 标题 Card 与可折叠内容区
+ */
 export default function LayoutTitle(props: LayoutTitleProps) {
   const {
     title,
@@ -24,12 +30,14 @@ export default function LayoutTitle(props: LayoutTitleProps) {
 
   const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed)
   const collapsed = controlledCollapsed ?? innerCollapsed
+  /** 按 isbodyPPadding 计算 Card body 的 padding 类名 */
   const bodyClassName = useMemo(() => {
     if (isbodyPPadding === "all") return
     if (isbodyPPadding === "vertical") return "px-0"
     if (isbodyPPadding === "horizontal") return "py-0"
     return "p-0"
   }, [isbodyPPadding])
+  /** 切换展开/收起并回调 onCollapsedChange */
   const handleToggle = () => {
     const next = !collapsed
     if (controlledCollapsed === undefined) {

@@ -49,6 +49,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 角色分页列表
+     *
+     * @param query 角色查询条件
+     * @return 角色列表
      */
     @Override
     public List<SysRoleVo> selectRoleVoList(SysRoleQuery query) {
@@ -128,6 +131,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 角色详情
+     *
+     * @param roleId 角色ID
+     * @return 角色详情
      */
     @Override
     public SysRoleVo selectRoleVoById(Long roleId) {
@@ -152,6 +158,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 校验角色名称是否唯一
+     *
+     * @param role 角色保存参数
+     * @return 结果
      */
     @Override
     public boolean checkRoleNameUnique(SysRoleSaveReq role) {
@@ -185,6 +194,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 校验权限字符是否唯一
+     *
+     * @param role 角色保存参数
+     * @return 结果
      */
     @Override
     public boolean checkRoleKeyUnique(SysRoleSaveReq role) {
@@ -201,7 +213,10 @@ public class SysRoleServiceImpl implements ISysRoleService {
     }
 
     /**
-     * 校验角色编码唯一
+     * 校验角色编码是否唯一
+     *
+     * @param role 角色信息
+     * @return 结果
      */
     @Override
     public boolean checkRoleCodeUnique(SysRoleVo role) {
@@ -219,7 +234,10 @@ public class SysRoleServiceImpl implements ISysRoleService {
     }
 
     /**
-     * 校验角色编码唯一
+     * 校验角色编码是否唯一
+     *
+     * @param role 角色保存参数
+     * @return 结果
      */
     @Override
     public boolean checkRoleCodeUnique(SysRoleSaveReq role) {
@@ -272,6 +290,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 新增保存角色信息
+     *
+     * @param req 角色保存参数
+     * @return 结果
      */
     @Override
     @Transactional
@@ -292,7 +313,12 @@ public class SysRoleServiceImpl implements ISysRoleService {
         return insertRoleMenu(req);
     }
 
-    /** 查询结果转成写入参数 */
+    /**
+     * 查询结果转成写入参数
+     *
+     * @param role 角色信息
+     * @return 角色保存参数
+     */
     private SysRoleSaveReq toSaveReq(SysRoleVo role) {
         SysRoleSaveReq req = new SysRoleSaveReq();
         req.setRoleId(role.getRoleId());
@@ -310,6 +336,8 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 生成不重复的数字角色编码：1000xxx（7 位）
+     *
+     * @return 角色编码
      */
     private String generateNumericRoleCode() {
         long seed = Math.floorMod(System.currentTimeMillis(), 100000L);
@@ -336,6 +364,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 修改保存角色信息
+     *
+     * @param req 角色保存参数
+     * @return 结果
      */
     @Override
     @Transactional
@@ -350,6 +381,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 保存角色菜单
+     *
+     * @param req 角色菜单保存请求
+     * @return 结果
      */
     @Override
     @Transactional
@@ -376,6 +410,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 修改角色状态
+     *
+     * @param req 状态参数
+     * @return 结果
      */
     @Override
     public int updateRoleStatus(SysRoleStatusReq req) {
@@ -389,7 +426,8 @@ public class SysRoleServiceImpl implements ISysRoleService {
     /**
      * 新增角色菜单信息
      *
-     * @param role 角色对象
+     * @param role 角色保存参数（含 menuIds）
+     * @return 结果
      */
     public int insertRoleMenu(SysRoleSaveReq role) {
         int rows = 1;

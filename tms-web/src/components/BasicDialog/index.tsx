@@ -7,6 +7,12 @@ import type { BasicDialogProps } from "@/interface/components"
 
 export type { BasicDialogProps }
 
+/**
+ * 将 Dialog header 配置渲染为带统一标题样式的节点。
+ *
+ * @param header TDesign Dialog 的 header 配置
+ * @returns 渲染后的 header 节点，false 表示不展示
+ */
 function renderHeader(header: DialogProps["header"]): ReactNode {
   if (header === false || header == null) return false
   if (header === true) return true
@@ -20,6 +26,12 @@ function renderHeader(header: DialogProps["header"]): ReactNode {
   return <div className="basic-dialog__header-inner">{header as ReactNode}</div>
 }
 
+/**
+ * 业务弹窗封装：统一头尾样式，支持 onSubmit 异步确认 loading 与自定义页脚。
+ *
+ * @param props 可见性、标题、确认取消回调及 Dialog 透传属性
+ * @returns TDesign Dialog 实例
+ */
 export default function BasicDialog(props: BasicDialogProps) {
   const {
     visible,

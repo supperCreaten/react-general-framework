@@ -22,6 +22,12 @@ const PASSWORD_RULES: FormRule[] = [
   },
 ]
 
+/**
+ * 管理员重置指定用户密码弹窗。
+ *
+ * @param props 用户标识、展示名与关闭回调
+ * @returns 重置密码弹窗 JSX
+ */
 export default function ResetPwd(props: ResetPwdProps) {
   const { visible, userId, userName, account, onClose } = props
   const [form] = Form.useForm()
