@@ -103,14 +103,18 @@ export type { AddMenuProps } from "@/interface"
 function ParentMenuField({
   form,
   loadMenuChildren,
+  value,
+  onChange,
 }: {
   form: ReturnType<typeof Form.useForm>[0]
-  loadMenuChildren: (parentId: string) => Promise<MenuTreeNode[]>
+  loadMenuChildren: (parentId: string | number) => Promise<MenuTreeNode[]>
+  value?: string
+  onChange?: (name: string) => void
 }) {
-  const parentId = Form.useWatch("parentId", form) as string | undefined
   return (
     <LazyNameTreeSelect
-      nodeId={parentId}
+      value={value}
+      onChange={onChange}
       onNodeId={(id) => form.setFieldsValue({ parentId: id })}
       data={ROOT_PARENT_TREE as never}
       idKey="menuId"
@@ -161,8 +165,8 @@ export default function AddMenu(props: AddMenuProps) {
   const [submitting, setSubmitting] = useState(false)
   const isEdit = title === "修改菜单"
 
-  const loadMenuChildren = useCallback(async (parentId: string) => {
-    const data = await getMenus({ lazy: true, parentId })
+  const loadMenuChildren = useCallback(async (parentId: string | number) => {
+    const data = await getMenus({ lazy: true, parentId: `${parentId}` })
     return toLazyMenuNodes(Array.isArray(data) ? (data as MenuTreeNode[]) : [])
   }, [])
 

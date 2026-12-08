@@ -55,8 +55,8 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
   return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-const loadDeptChildren = async (parentId: string) => {
-  const data = await getDepts({ lazy: true, parentId, status: "0" })
+const loadDeptChildren = async (parentId: string | number) => {
+  const data = await getDepts({ lazy: true, parentId: `${parentId}`, status: "0" })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
@@ -77,8 +77,15 @@ function mapDetailToForm(data?: UserDetail): UserFormValues {
 }
 
 /** 部门树状态内聚，避免 formConfig 依赖 deptTree */
-function UserDeptSelect({ form }: { form: FormInstance }) {
-  const deptId = Form.useWatch("deptId", form) as string | undefined
+function UserDeptSelect({
+  form,
+  value,
+  onChange,
+}: {
+  form: FormInstance
+  value?: string
+  onChange?: (name: string) => void
+}) {
   const [deptTree, setDeptTree] = useState<DeptTreeNode[]>([])
   const deptLoaded = useRef(false)
 
@@ -92,8 +99,12 @@ function UserDeptSelect({ form }: { form: FormInstance }) {
 
   return (
     <LazyNameTreeSelect
-      nodeId={deptId}
-      onNodeId={(id) => form.setFieldsValue({ deptId: id, postId: undefined })}
+      value={value}
+      onChange={(name) => {
+        onChange?.(name)
+        form.setFieldsValue({ postId: undefined })
+      }}
+      onNodeId={(id) => form.setFieldsValue({ deptId: id })}
       data={deptTree as never}
       idKey="deptId"
       nameKey="deptName"

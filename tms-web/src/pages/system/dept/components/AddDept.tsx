@@ -33,8 +33,8 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
   return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-async function loadDeptChildren(parentId: string) {
-  const data = await getDepts({ lazy: true, parentId })
+async function loadDeptChildren(parentId: string | number) {
+  const data = await getDepts({ lazy: true, parentId: `${parentId}` })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
@@ -42,14 +42,18 @@ async function loadDeptChildren(parentId: string) {
 const ParentDeptSelect = memo(function ParentDeptSelect({
   form,
   loadChildren,
+  value,
+  onChange,
 }: {
   form: ReturnType<typeof Form.useForm>[0]
-  loadChildren: (parentId: string) => Promise<DeptTreeNode[]>
+  loadChildren: (parentId: string | number) => Promise<DeptTreeNode[]>
+  value?: string
+  onChange?: (name: string) => void
 }) {
-  const parentId = Form.useWatch("parentId", form) as string | undefined
   return (
     <LazyNameTreeSelect
-      nodeId={parentId}
+      value={value}
+      onChange={onChange}
       onNodeId={(id) => form.setFieldsValue({ parentId: id })}
       data={ROOT_DEPT_TREE as never}
       idKey="deptId"
@@ -75,7 +79,7 @@ export default function AddDept(props: AddDeptProps) {
   const [submitting, setSubmitting] = useState(false)
   const isEdit = !!deptId && title.includes("修改")
 
-  const loadChildren = useCallback((id: string) => loadDeptChildren(id), [])
+  const loadChildren = useCallback((id: string | number) => loadDeptChildren(id), [])
 
   const formConfig = useMemo(
     (): FormConfig[] => [
