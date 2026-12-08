@@ -6,7 +6,7 @@ import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
 import { createIconList } from "@/icons"
 import type { AddMenuProps, FormConfig, MenuDetail, MenuFormValues, MenuTreeNode } from "@/interface"
-import { showMessage } from "@/utils/methods"
+import { pickFormValues, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import {
   FRAME_OPTIONS,
@@ -36,10 +36,10 @@ const initialValues: MenuFormValues = {
   orderNum: 0,
   parentId: "0",
   parentName: "主类目",
-}
-
-function asOptionValue(value?: string, fallback = "0") {
-  return value == null || value === "" ? fallback : `${value}`
+  menuName: "",
+  icon: undefined,
+  path: undefined,
+  perms: undefined,
 }
 
 function toLazyMenuNodes(list: MenuTreeNode[] = []): MenuTreeNode[] {
@@ -58,21 +58,22 @@ function hideColHalf(hidden: boolean, span = 6): FormConfig["colProps"] {
 }
 
 function mapDetailToForm(data?: MenuDetail): MenuFormValues {
-  const parentId = data?.parentId != null && data.parentId !== "" ? data.parentId : "0"
-  return {
-    parentId,
-    parentName: data?.parentName || (parentId === "0" ? "主类目" : ""),
-    menuType: data?.menuType ?? "",
-    icon: data?.icon || undefined,
-    menuName: data?.menuName,
-    orderNum: data?.orderNum ?? 0,
-    path: data?.path || undefined,
-    perms: data?.perms || undefined,
-    isFrame: asOptionValue(data?.isFrame, "1"),
-    hidden: asOptionValue(data?.visible ?? data?.hidden, "0"),
-    status: asOptionValue(data?.status, "0"),
-    keepAlive: isCacheToKeepAlive(data?.isCache ?? data?.keepAlive),
+  const src = (data || {}) as Record<string, unknown>
+  const values = pickFormValues(initialValues, src, {
+    alias: { hidden: "visible" },
+  })
+  // visible 为空时回退同名字段 hidden
+  if (!(src.visible != null && src.visible !== "") && src.hidden != null && src.hidden !== "") {
+    values.hidden = src.hidden as string
   }
+  if (values.parentId !== "0" && (src.parentName == null || src.parentName === "")) {
+    values.parentName = ""
+  }
+  // keepAlive 与后端 isCache 语义映射（非类型转换）
+  values.keepAlive = isCacheToKeepAlive(
+    (src.isCache != null && src.isCache !== "" ? src.isCache : src.keepAlive) as string | undefined,
+  )
+  return values
 }
 
 function buildSubmitPayload(values?: MenuFormValues, menuId?: string) {
@@ -295,7 +296,7 @@ export default function AddMenu(props: AddMenuProps) {
       setLoading(true)
       try {
         if (menuId && title === "新增菜单") {
-          form.setFieldsValue({ parentId: `${menuId}`, parentName: parentName || "" })
+          form.setFieldsValue({ parentId: menuId || "0", parentName: parentName || "" })
           return
         }
         if (!isEdit || !menuId) return

@@ -47,15 +47,15 @@ export default function usePaginationData<T extends object, IdKey extends keyof 
     const { request, labelKey, valueKey, idKey } = propsRef.current
     const pageNum = (params.pageNum as number) ?? 1
     const pageSize = (params.pageSize as number) ?? 10
-    const data = await request({ pageNum, pageSize, ...params })
+    const data = (await request({ pageNum, pageSize, ...params })) || { rows: [] as T[] }
     setOptions(
-      (data?.rows ?? []).map((row) => ({
-        label: typeof labelKey === "function" ? labelKey(row) : `${row[labelKey] ?? ""}`,
-        value: typeof valueKey === "function" ? valueKey(row) : (row[valueKey] as string),
-        id: row[idKey],
+      (data?.rows || []).map((row) => ({
+        label: typeof labelKey === "function" ? labelKey(row) : String(row?.[labelKey as keyof T] ?? ""),
+        value: typeof valueKey === "function" ? valueKey(row) : String(row?.[valueKey as keyof T] ?? ""),
+        id: row?.[idKey],
       })),
     )
-    setPageInfo({ total: data?.total ?? 0, pageNum, pageSize })
+    setPageInfo({ total: data?.total || 0, pageNum, pageSize })
   }, [])
 
   const onCurrentChange = useCallback(

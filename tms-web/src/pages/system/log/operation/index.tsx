@@ -7,7 +7,7 @@ import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
 import type { FormConfig, OperLogDetail } from "@/interface"
-import { getParams, showMessage } from "@/utils/methods"
+import { asStringKeys, getParams, showMessage } from "@/utils/methods"
 import CleanLogButton from "../CleanLogButton"
 import LogDetailDialog, { logStatusTag, type LogDetailField } from "../LogDetailDialog"
 import { BUSINESS_TYPE_OPTIONS, OPER_STATUS_OPTIONS, applyTimeRange, businessTypeLabel } from "../constants"
@@ -90,7 +90,7 @@ export default function OperLogPage() {
     if (operId == null || operId === "") return
     setDetail({ visible: true, loading: true })
     try {
-      const row = await getOperLogDetail({ operId })
+      const row = (await getOperLogDetail({ operId })) || {}
       setDetail({ visible: true, loading: false, row })
     } catch {
       setDetail({ visible: false, loading: false })
@@ -105,8 +105,22 @@ export default function OperLogPage() {
   const columns = useMemo<TableProps<OperLogDetail>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
-      { title: "日志编号", colKey: "operId", width: 100, align: "center", fixed: "left" },
-      { title: "系统模块", colKey: "title", align: "center", minWidth: 120, ellipsis: true },
+      {
+        title: "日志编号",
+        colKey: "operId",
+        width: 100,
+        align: "center",
+        fixed: "left",
+        cell: ({ row }) => row.operId || "-",
+      },
+      {
+        title: "系统模块",
+        colKey: "title",
+        align: "center",
+        minWidth: 120,
+        ellipsis: true,
+        cell: ({ row }) => row.title || "-",
+      },
       {
         title: "操作类型",
         colKey: "businessType",
@@ -114,10 +128,37 @@ export default function OperLogPage() {
         align: "center",
         cell: ({ row }) => businessTypeLabel(row.businessType),
       },
-      { title: "请求方式", colKey: "requestMethod", width: 100, align: "center" },
-      { title: "操作人员", colKey: "operName", align: "center", minWidth: 110, ellipsis: true },
-      { title: "部门", colKey: "deptName", align: "center", minWidth: 120, ellipsis: true },
-      { title: "主机", colKey: "operIp", align: "center", minWidth: 130, ellipsis: true },
+      {
+        title: "请求方式",
+        colKey: "requestMethod",
+        width: 100,
+        align: "center",
+        cell: ({ row }) => row.requestMethod || "-",
+      },
+      {
+        title: "操作人员",
+        colKey: "operName",
+        align: "center",
+        minWidth: 110,
+        ellipsis: true,
+        cell: ({ row }) => row.operName || "-",
+      },
+      {
+        title: "部门",
+        colKey: "deptName",
+        align: "center",
+        minWidth: 120,
+        ellipsis: true,
+        cell: ({ row }) => row.deptName || "-",
+      },
+      {
+        title: "主机",
+        colKey: "operIp",
+        align: "center",
+        minWidth: 130,
+        ellipsis: true,
+        cell: ({ row }) => row.operIp || "-",
+      },
       {
         title: "状态",
         colKey: "status",
@@ -141,7 +182,14 @@ export default function OperLogPage() {
         align: "center",
         cell: ({ row }) => (row.costTime == null || row.costTime === "" ? "-" : `${row.costTime} ms`),
       },
-      { title: "操作时间", colKey: "operTime", align: "center", minWidth: 170, ellipsis: true },
+      {
+        title: "操作时间",
+        colKey: "operTime",
+        align: "center",
+        minWidth: 170,
+        ellipsis: true,
+        cell: ({ row }) => row.operTime || "-",
+      },
       {
         title: "操作",
         colKey: "operation",
@@ -226,7 +274,7 @@ export default function OperLogPage() {
   }
 
   const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
-    setSelectedKeys(((keys) ?? []).map((v) => `${v}`))
+    setSelectedKeys(asStringKeys(keys))
   }, [])
 
   const tableProps = useMemo(
@@ -245,13 +293,13 @@ export default function OperLogPage() {
       { label: "系统模块", value: row?.title },
       { label: "操作类型", value: businessTypeLabel(row?.businessType) },
       { label: "请求方式", value: row?.requestMethod },
-      { label: "操作类别", value: OPERATOR_TYPE_LABEL[`${row?.operatorType ?? ""}`] ?? "-" },
+      { label: "操作类别", value: OPERATOR_TYPE_LABEL[row?.operatorType || ""] || "-" },
       { label: "操作人员", value: row?.operName },
       { label: "部门", value: row?.deptName },
       { label: "主机", value: row?.operIp },
       { label: "操作地点", value: row?.operLocation },
-      { label: "操作状态", content: row ? logStatusTag(row.status === "0") : "-" },
-      { label: "耗时", value: row?.costTime == null ? "-" : `${row.costTime} ms` },
+      { label: "操作状态", content: logStatusTag((row?.status || "") === "0") },
+      { label: "耗时", value: row?.costTime == null || row?.costTime === "" ? "-" : `${row?.costTime} ms` },
       { label: "操作时间", value: row?.operTime },
       { label: "请求地址", value: row?.operUrl, block: true },
       { label: "方法名称", value: row?.method, block: true },

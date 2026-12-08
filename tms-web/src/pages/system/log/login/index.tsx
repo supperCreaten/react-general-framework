@@ -7,7 +7,7 @@ import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
 import type { FormConfig, LoginLogDetail } from "@/interface"
-import { getParams, showMessage } from "@/utils/methods"
+import { asStringKeys, getParams, showMessage } from "@/utils/methods"
 import CleanLogButton from "../CleanLogButton"
 import LogDetailDialog, { logStatusTag, type LogDetailField } from "../LogDetailDialog"
 import { CLIENT_TYPE_OPTIONS, LOGIN_STATUS_OPTIONS, applyTimeRange, clientTypeLabel, parseUserAgent } from "../constants"
@@ -79,7 +79,7 @@ export default function LoginLogPage() {
     if (infoId == null || infoId === "") return
     setDetail({ visible: true, loading: true })
     try {
-      const row = await getLoginLogDetail({ infoId })
+      const row = (await getLoginLogDetail({ infoId })) || {}
       setDetail({ visible: true, loading: false, row })
     } catch {
       setDetail({ visible: false, loading: false })
@@ -94,12 +94,54 @@ export default function LoginLogPage() {
   const columns = useMemo<TableProps<LoginLogDetail>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
-      { title: "访问编号", colKey: "infoId", width: 100, align: "center", fixed: "left" },
-      { title: "用户账号", colKey: "userName", align: "center", minWidth: 120, ellipsis: true },
-      { title: "登录地址", colKey: "ipaddr", align: "center", minWidth: 140, ellipsis: true },
-      { title: "登录地点", colKey: "loginLocation", align: "center", minWidth: 140, ellipsis: true },
-      { title: "浏览器", colKey: "browser", align: "center", minWidth: 120, ellipsis: true },
-      { title: "操作系统", colKey: "os", align: "center", minWidth: 120, ellipsis: true },
+      {
+        title: "访问编号",
+        colKey: "infoId",
+        width: 100,
+        align: "center",
+        fixed: "left",
+        cell: ({ row }) => row.infoId || "-",
+      },
+      {
+        title: "用户账号",
+        colKey: "userName",
+        align: "center",
+        minWidth: 120,
+        ellipsis: true,
+        cell: ({ row }) => row.userName || "-",
+      },
+      {
+        title: "登录地址",
+        colKey: "ipaddr",
+        align: "center",
+        minWidth: 140,
+        ellipsis: true,
+        cell: ({ row }) => row.ipaddr || "-",
+      },
+      {
+        title: "登录地点",
+        colKey: "loginLocation",
+        align: "center",
+        minWidth: 140,
+        ellipsis: true,
+        cell: ({ row }) => row.loginLocation || "-",
+      },
+      {
+        title: "浏览器",
+        colKey: "browser",
+        align: "center",
+        minWidth: 120,
+        ellipsis: true,
+        cell: ({ row }) => row.browser || "-",
+      },
+      {
+        title: "操作系统",
+        colKey: "os",
+        align: "center",
+        minWidth: 120,
+        ellipsis: true,
+        cell: ({ row }) => row.os || "-",
+      },
       {
         title: "客户端",
         colKey: "clientType",
@@ -123,8 +165,22 @@ export default function LoginLogPage() {
             </Tag>
           ),
       },
-      { title: "描述", colKey: "msg", align: "center", minWidth: 160, ellipsis: true },
-      { title: "访问时间", colKey: "loginTime", align: "center", minWidth: 170, ellipsis: true },
+      {
+        title: "描述",
+        colKey: "msg",
+        align: "center",
+        minWidth: 160,
+        ellipsis: true,
+        cell: ({ row }) => row.msg || "-",
+      },
+      {
+        title: "访问时间",
+        colKey: "loginTime",
+        align: "center",
+        minWidth: 170,
+        ellipsis: true,
+        cell: ({ row }) => row.loginTime || "-",
+      },
       {
         title: "操作",
         colKey: "operation",
@@ -209,7 +265,7 @@ export default function LoginLogPage() {
   }
 
   const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
-    setSelectedKeys(((keys) ?? []).map((v) => `${v}`))
+    setSelectedKeys(asStringKeys(keys))
   }, [])
 
   const tableProps = useMemo(
@@ -223,7 +279,7 @@ export default function LoginLogPage() {
 
   const detailFields = useMemo<LogDetailField[]>(() => {
     const row = detail.row
-    const success = `${row?.status ?? ""}` === "0"
+    const success = (row?.status || "") === "0"
     const ua = parseUserAgent(row?.userAgent)
     return [
       { label: "访问编号", value: row?.infoId },
@@ -252,7 +308,7 @@ export default function LoginLogPage() {
           {[detail.row.loginTime, detail.row.ipaddr, detail.row.loginLocation].filter(Boolean).join(" · ") || "-"}
         </div>
       </div>
-      {logStatusTag(`${detail.row.status}` === "0")}
+      {logStatusTag((detail.row.status || "") === "0")}
     </div>
   ) : null
 

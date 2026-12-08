@@ -18,7 +18,7 @@ import type {
   UserDetail,
   UserFormValues,
 } from "@/interface"
-import { showMessage } from "@/utils/methods"
+import { pickFormValues, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 
 const SELECT_SCROLL = { type: "virtual" as const }
@@ -35,17 +35,21 @@ const STATUS_OPTIONS = [
 ]
 
 const initialValues: UserFormValues = {
+  nickName: "",
+  deptId: undefined,
+  deptName: "",
+  phone: "",
+  email: "",
+  account: "",
+  password: undefined,
   sex: "男",
   status: "0",
+  postId: undefined,
   roleIds: [],
   remark: "",
 }
 
 type FormInstance = ReturnType<typeof Form.useForm>[0]
-
-function asOptionValue(value?: string, fallback = "") {
-  return value == null || value === "" ? fallback : `${value}`
-}
 
 function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
   return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
@@ -57,20 +61,19 @@ const loadDeptChildren = async (parentId: string) => {
 }
 
 function mapDetailToForm(data?: UserDetail): UserFormValues {
-  return {
-    nickName: data?.nickName,
-    deptId: data?.deptId != null && data.deptId !== "" ? data.deptId : undefined,
-    deptName: data?.deptName,
-    phone: data?.phone || data?.phonenumber,
-    email: data?.email,
-    account: data?.account || data?.userName,
-    password: undefined,
-    sex: data?.sex || "男",
-    status: asOptionValue(data?.status, "0"),
-    postId: data?.postId != null && data.postId !== "" ? data.postId : undefined,
-    roleIds: (data?.roleIds ?? []).map((id) => `${id}`),
-    remark: data?.remark ?? "",
+  const src = (data || {}) as Record<string, unknown>
+  const values = pickFormValues(initialValues, src, { skip: ["password"] })
+  // 别名择一：不做类型转换，仅换字段来源
+  if (!(src.phone != null && src.phone !== "") && src.phonenumber != null && src.phonenumber !== "") {
+    values.phone = src.phonenumber as string
   }
+  if (!(src.account != null && src.account !== "") && src.userName != null && src.userName !== "") {
+    values.account = src.userName as string
+  }
+  if (Array.isArray(src.roleIds)) {
+    values.roleIds = (src.roleIds as string[]).map((id) => id || "")
+  }
+  return values
 }
 
 /** 部门树状态内聚，避免 formConfig 依赖 deptTree */
@@ -197,7 +200,7 @@ export default function AddUser(props: AddUserProps) {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(userId) && title.includes("修改")
+  const isEdit = !!userId && title.includes("修改")
 
   const passwordRules = useMemo(
     () =>
@@ -206,7 +209,7 @@ export default function AddUser(props: AddUserProps) {
             { min: 6, message: "密码长度不能少于6位" },
             { max: 20, message: "密码长度不能超过20位" },
             {
-              validator: (val: unknown) => !val || validatePasswordStrength(`${val}`).ok,
+              validator: (val: unknown) => !val || validatePasswordStrength(typeof val === "string" ? val : "").ok,
               message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
             },
           ]
@@ -215,7 +218,7 @@ export default function AddUser(props: AddUserProps) {
             { min: 6, message: "密码长度不能少于6位" },
             { max: 20, message: "密码长度不能超过20位" },
             {
-              validator: (val: unknown) => validatePasswordStrength(`${val ?? ""}`).ok,
+              validator: (val: unknown) => validatePasswordStrength(typeof val === "string" ? val : "").ok,
               message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
             },
           ],

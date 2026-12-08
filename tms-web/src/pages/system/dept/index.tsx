@@ -29,7 +29,7 @@ function normalizeDeptTree(list: DeptTableRow[] = []): DeptTableRow[] {
     return {
       ...item,
       deptId: item.deptId,
-      parentId: item.parentId != null ? `${item.parentId}` : undefined,
+      parentId: item.parentId || undefined,
       children,
     }
   })
@@ -84,12 +84,14 @@ export default function DeptPage() {
         colKey: "deptName",
         minWidth: 220,
         ellipsis: true,
+        cell: ({ row }) => row.deptName || "-",
       },
       {
         title: "排序",
         colKey: "orderNum",
         width: 80,
         align: "center",
+        cell: ({ row }) => row.orderNum ?? "-",
       },
       {
         title: "状态",
@@ -105,7 +107,14 @@ export default function DeptPage() {
             <Tag variant="light">停用</Tag>
           ),
       },
-      { title: "创建时间", colKey: "createTime", align: "center", minWidth: 170, ellipsis: true },
+      {
+        title: "创建时间",
+        colKey: "createTime",
+        align: "center",
+        minWidth: 170,
+        ellipsis: true,
+        cell: ({ row }) => row.createTime || "-",
+      },
       {
         title: "操作",
         colKey: "operation",
@@ -214,7 +223,7 @@ export default function DeptPage() {
           columns={columns}
           showPagination={false}
           request={async (params) => {
-            const keyword = `${params.deptName ?? ""}`.trim()
+            const keyword = String(params?.deptName || "").trim()
             if (keyword) {
               const data = await getDepts(params)
               const rows = normalizeDeptTree(Array.isArray(data) ? (data as DeptTableRow[]) : [])

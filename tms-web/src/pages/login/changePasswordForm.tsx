@@ -17,7 +17,7 @@ type FormInstance = ReturnType<typeof Form.useForm>[0];
 
 /** 强度提示内聚 watch，避免整表随密码输入重渲 */
 function LoginPasswordStrengthHelp({ form }: { form: FormInstance }) {
-  const password = (Form.useWatch("password", form) as string) || "";
+  const password = String(Form.useWatch("password", form) || "");
   if (!password) return null;
   return <PasswordStrengthHint password={password} />;
 }

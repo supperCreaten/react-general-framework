@@ -78,6 +78,7 @@ export default function RolePage() {
         align: "center",
         minWidth: 140,
         ellipsis: true,
+        cell: ({ row }) => row.roleName || "-",
       },
       {
         title: "权限字符",
@@ -114,8 +115,22 @@ export default function RolePage() {
           />
         ),
       },
-      { title: "创建人", colKey: "createBy", align: "center", minWidth: 100, ellipsis: true },
-      { title: "创建时间", colKey: "createTime", align: "center", minWidth: 170, ellipsis: true },
+      {
+        title: "创建人",
+        colKey: "createBy",
+        align: "center",
+        minWidth: 100,
+        ellipsis: true,
+        cell: ({ row }) => row.createBy || "-",
+      },
+      {
+        title: "创建时间",
+        colKey: "createTime",
+        align: "center",
+        minWidth: 170,
+        ellipsis: true,
+        cell: ({ row }) => row.createTime || "-",
+      },
       {
         title: "操作",
         colKey: "operation",

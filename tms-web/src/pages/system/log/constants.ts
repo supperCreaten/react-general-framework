@@ -39,7 +39,7 @@ export const CLIENT_TYPE_OPTIONS = [
 ]
 
 const BUSINESS_TYPE_LABEL: Record<string, string> = Object.fromEntries(
-  BUSINESS_TYPE_OPTIONS.map((item) => [`${item.value}`, item.label]),
+  BUSINESS_TYPE_OPTIONS.map((item) => [item.value || "", item.label]),
 )
 
 /**
@@ -50,7 +50,7 @@ const BUSINESS_TYPE_LABEL: Record<string, string> = Object.fromEntries(
  */
 export function businessTypeLabel(value?: string) {
   if (value == null || value === "") return "-"
-  return BUSINESS_TYPE_LABEL[`${value}`] ?? `${value}`
+  return BUSINESS_TYPE_LABEL[value] || value
 }
 
 /**

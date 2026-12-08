@@ -6,8 +6,8 @@ import { getPostDetail, insertPost, updatePost } from "@/api/post"
 import BasicDialog from "@/components/BasicDialog"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
-import type { AddPostProps, DeptTreeNode, FormConfig, PostDetail, PostFormValues } from "@/interface"
-import { showMessage } from "@/utils/methods"
+import type { AddPostProps, DeptTreeNode, FormConfig, PostFormValues } from "@/interface"
+import { pickFormValues, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 
 const STATUS_OPTIONS = [
@@ -16,16 +16,16 @@ const STATUS_OPTIONS = [
 ]
 
 const initialValues: PostFormValues = {
+  postName: "",
+  postCode: "",
+  deptId: undefined,
+  deptName: "",
   postSort: 0,
   status: "0",
   remark: "",
 }
 
 type FormInstance = ReturnType<typeof Form.useForm>[0]
-
-function asOptionValue(value?: string, fallback = "0") {
-  return value == null || value === "" ? fallback : `${value}`
-}
 
 function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
   return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
@@ -34,18 +34,6 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
 async function loadDeptChildren(parentId: string) {
   const data = await getDepts({ lazy: true, parentId, status: "0" })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
-}
-
-function mapDetailToForm(data?: PostDetail): PostFormValues {
-  return {
-    postName: data?.postName,
-    postCode: data?.postCode,
-    deptId: data?.deptId != null && data.deptId !== "" ? data.deptId : undefined,
-    deptName: data?.deptName,
-    postSort: data?.postSort ?? 0,
-    status: asOptionValue(data?.status, "0"),
-    remark: data?.remark ?? "",
-  }
 }
 
 /** 部门树状态内聚，打开下拉才拉根，不拖动 formConfig */
@@ -91,7 +79,7 @@ export default function AddPost(props: AddPostProps) {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(postId) && title.includes("修改")
+  const isEdit = !!postId && title.includes("修改")
 
   const formConfig = useMemo(
     (): FormConfig[] => [
@@ -147,8 +135,8 @@ export default function AddPost(props: AddPostProps) {
         form.reset()
         form.setFieldsValue({ ...initialValues })
         if (!isEdit || !postId) return
-        const data = await getPostDetail({ postId })
-        form.setFieldsValue(mapDetailToForm(data || {}))
+        const data = (await getPostDetail({ postId })) || {}
+        form.setFieldsValue(pickFormValues(initialValues, data))
       } finally {
         setLoading(false)
       }

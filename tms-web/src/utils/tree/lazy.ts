@@ -17,10 +17,10 @@ export function markLazyChildren<T extends Record<string, unknown>>(
   return list.map((item) => {
     const id = item[idKey]
     const nested = item[childrenKey]
-    const hasChildren = Boolean(item[hasChildrenKey])
+    const hasChildren = !!item[hasChildrenKey]
     const next: Record<string, unknown> = {
       ...item,
-      [idKey]: id == null ? id : `${id}`,
+      [idKey]: id == null ? id : String(id),
     }
     if (Array.isArray(nested) && nested.length) {
       next[childrenKey] = markLazyChildren(nested as T[], options)

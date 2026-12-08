@@ -23,9 +23,12 @@ function formatPrice(value: number) {
  */
 function isEmpty(value: unknown): boolean {
   if (value == null || value === "") return true;
-  const str = `${value}`;
-  if (str.endsWith(".")) return true;
-  return Number.isNaN(Number(str));
+  if (typeof value === "string") {
+    if (value.endsWith(".")) return true;
+    return Number.isNaN(parseFloat(value));
+  }
+  if (typeof value === "number") return Number.isNaN(value);
+  return true;
 }
 
 import type { TaxPriceCalcResult } from "@/interface/common";

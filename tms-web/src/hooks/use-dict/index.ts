@@ -14,7 +14,7 @@ function normalizeDictList(response: DictItem[] | unknown): DictOption[] {
   return response.map((item: DictItem) => ({
     label: item?.dictLabel ?? "",
     value: item?.dictValue ?? "",
-    id: `${item?.id ?? item?.dictId ?? ""}`,
+    id: item?.id || item?.dictId || "",
   }))
 }
 

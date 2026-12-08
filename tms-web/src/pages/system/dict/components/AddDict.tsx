@@ -5,13 +5,15 @@ import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import InputText from "@/components/InputText"
 import type { AddDictProps, DictDetail, DictItem, FormConfig, FormFieldListOperation, FormFieldListRow } from "@/interface"
-import { showMessage } from "@/utils/methods"
+import { pickFormValues, showMessage } from "@/utils/methods"
 import { DICT_STATUS_OPTIONS, asDictStatus } from "../constants"
 import "./AddDict.css"
 
 const { FormItem } = Form
 
 const initialValues = {
+  dictName: "",
+  dictCode: "",
   status: "0",
   remark: "",
   items: [] as DictItem[],
@@ -24,11 +26,11 @@ const initialValues = {
  * @returns 表单字典项
  */
 function mapItems(items?: DictItem[]) {
-  return (items ?? []).map((item) => ({
-    id: item.id,
-    dictLabel: item.dictLabel ?? "",
-    dictValue: item.dictValue ?? "",
-    status: asDictStatus(item.status),
+  return (items || []).map((item) => ({
+    id: item?.id,
+    dictLabel: item?.dictLabel || "",
+    dictValue: item?.dictValue || "",
+    status: asDictStatus(item?.status),
   }))
 }
 
@@ -93,7 +95,7 @@ export default function AddDict(props: AddDictProps) {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(dictId)
+  const isEdit = !!dictId
 
   /**
    * 字典主表和字典项字段。字典项用动态行，避免再开一层表格请求。
@@ -154,12 +156,9 @@ export default function AddDict(props: AddDictProps) {
         form.reset()
         form.setFieldsValue({ ...initialValues, items: [] })
         if (!isEdit || !dictId) return
-        const data = (await getDictDetail(dictId)) as DictDetail
+        const data = ((await getDictDetail(dictId)) || {}) as DictDetail
         form.setFieldsValue({
-          dictName: data?.dictName,
-          dictCode: data?.dictCode,
-          status: asDictStatus(data?.status),
-          remark: data?.remark ?? "",
+          ...pickFormValues(initialValues, data as Record<string, unknown>, { skip: ["items"] }),
           items: mapItems(data?.items),
         })
       } finally {

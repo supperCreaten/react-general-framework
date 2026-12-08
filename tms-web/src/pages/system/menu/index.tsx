@@ -20,6 +20,7 @@ type MenuTableRow = MenuRow & {
   icon?: string
   perms?: string
   createBy?: string
+  createTime?: string
   updateBy?: string
   updateTime?: string
   hasChildren?: boolean
@@ -85,19 +86,21 @@ export default function MenuPage() {
         colKey: "menuName",
         minWidth: 220,
         ellipsis: true,
+        cell: ({ row }) => row.menuName || "—",
       },
       {
         title: "图标",
         colKey: "icon",
         width: 72,
         align: "center",
-        cell: ({ row }) => renderMenuIcon(row.icon),
+        cell: ({ row }) => (row.icon ? renderMenuIcon(row.icon) : "—"),
       },
       {
         title: "排序",
         colKey: "orderNum",
         width: 72,
         align: "center",
+        cell: ({ row }) => row.orderNum ?? "—",
       },
       {
         title: "权限标识",
@@ -112,7 +115,7 @@ export default function MenuPage() {
         colKey: "menuType",
         width: 88,
         align: "center",
-        cell: ({ row }) => MENU_TYPE_LABEL[`${row.menuType}`] ?? "—",
+        cell: ({ row }) => MENU_TYPE_LABEL[row.menuType || ""] || "—",
       },
       {
         title: "状态",
@@ -128,8 +131,22 @@ export default function MenuPage() {
             <Tag variant="light">停用</Tag>
           ),
       },
-      { title: "创建人", colKey: "createBy", align: "center", minWidth: 100, ellipsis: true },
-      { title: "创建时间", colKey: "createTime", align: "center", minWidth: 170, ellipsis: true },
+      {
+        title: "创建人",
+        colKey: "createBy",
+        align: "center",
+        minWidth: 100,
+        ellipsis: true,
+        cell: ({ row }) => row.createBy || "—",
+      },
+      {
+        title: "创建时间",
+        colKey: "createTime",
+        align: "center",
+        minWidth: 170,
+        ellipsis: true,
+        cell: ({ row }) => row.createTime || "—",
+      },
       {
         title: "操作",
         colKey: "operation",
@@ -263,7 +280,7 @@ export default function MenuPage() {
           columns={columns}
           showPagination={false}
           request={async (params) => {
-            const keyword = `${params.menuName ?? ""}`.trim()
+            const keyword = String(params?.menuName || "").trim()
             if (keyword) {
               const data = await getMenusCached(params)
               const rows = normalizeMenuTree(Array.isArray(data) ? (data as MenuTableRow[]) : [])

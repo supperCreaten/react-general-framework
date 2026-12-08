@@ -28,7 +28,7 @@ export const DEFAULT_FORM_COL: ColProps = { xl: 4, md: 6, sm: 12, xs: 12 }
  */
 function toReactKey(name: FormConfig["name"], index: number): Key {
   if (name == null) return index
-  if (Array.isArray(name)) return name.map((part) => `${part}`).join(".")
+  if (Array.isArray(name)) return name.map((part) => String(part ?? "")).join(".")
   return name
 }
 
@@ -66,7 +66,7 @@ function renderFieldListItem(
   return (
     <Col
       {...(colProps ?? DEFAULT_FORM_COL)}
-      key={`${itemName}`}
+      key={itemName || index}
       className={clsx("basic-form__col", colProps?.className)}
     >
       {bare ? (

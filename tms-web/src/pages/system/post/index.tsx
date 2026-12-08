@@ -60,7 +60,7 @@ export default function PostPage() {
         width: 100,
         align: "center",
         fixed: "left",
-        cell: ({ row }) => row.postId ?? "-",
+        cell: ({ row }) => row.postId || "-",
       },
       {
         title: "岗位编码",
@@ -68,6 +68,7 @@ export default function PostPage() {
         align: "center",
         minWidth: 120,
         ellipsis: true,
+        cell: ({ row }) => row.postCode || "-",
       },
       {
         title: "岗位名称",
@@ -75,12 +76,14 @@ export default function PostPage() {
         align: "center",
         minWidth: 140,
         ellipsis: true,
+        cell: ({ row }) => row.postName || "-",
       },
       {
         title: "岗位排序",
         colKey: "postSort",
         width: 100,
         align: "center",
+        cell: ({ row }) => row.postSort ?? "-",
       },
       {
         title: "状态",
@@ -96,7 +99,14 @@ export default function PostPage() {
             <Tag variant="light">停用</Tag>
           ),
       },
-      { title: "创建时间", colKey: "createTime", align: "center", minWidth: 170, ellipsis: true },
+      {
+        title: "创建时间",
+        colKey: "createTime",
+        align: "center",
+        minWidth: 170,
+        ellipsis: true,
+        cell: ({ row }) => row.createTime || "-",
+      },
       {
         title: "操作",
         colKey: "operation",

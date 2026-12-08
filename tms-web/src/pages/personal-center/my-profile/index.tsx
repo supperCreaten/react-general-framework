@@ -4,7 +4,7 @@ import ContentSection from "@/components/ContentSection"
 import type { RootState } from "@/store"
 import { setUserInfo } from "@/store/modules/user"
 import { resolvePublicUrl } from "@/utils/image"
-import { showMessage, useAppDispatch } from "@/utils/methods"
+import { pickFormValues, showMessage, useAppDispatch } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import {
   BuildingIcon,
@@ -38,7 +38,9 @@ const { FormItem } = Form
 const { TabPanel } = Tabs
 
 function asText(value: unknown) {
-  return typeof value === "string" ? value.trim() : value == null ? "" : `${value}`.trim()
+  if (typeof value === "string") return value.trim()
+  if (value == null) return ""
+  return String(value).trim()
 }
 
 function formatDateTime(value: unknown) {
@@ -106,12 +108,12 @@ export default function MyProfilePage() {
   }, [avatarUrl])
 
   useEffect(() => {
-    profileForm.setFieldsValue({
-      nickName: asText(userInfo.nickName),
-      phonenumber: asText(userInfo.phonenumber),
-      email: asText(userInfo.email),
-      sex: asText(userInfo.sex) || "男",
-    })
+    profileForm.setFieldsValue(
+      pickFormValues(
+        { nickName: "", phonenumber: "", email: "", sex: "男" },
+        userInfo as Record<string, unknown>,
+      ),
+    )
   }, [profileForm, userInfo])
 
   const refreshUserInfo = async () => {
@@ -312,7 +314,7 @@ export default function MyProfilePage() {
                 </h2>
               </div>
               <div className="profile-panel-body px-5 pt-2 pb-7">
-                <Tabs value={activeTab} onChange={(value) => setUi({ activeTab: `${value}` })}>
+                <Tabs value={activeTab} onChange={(value) => setUi({ activeTab: String(value || "basic") })}>
                   <TabPanel value="basic" label="基本资料">
                     <div className="profile-form-wrap mt-4.5 max-w-155 rounded-[14px] border border-[rgb(15_23_42/5%)] bg-[linear-gradient(180deg,#fcfdff_0%,#f7fafc_100%)] px-6 pt-6 pb-5 shadow-[inset_0_1px_0_rgb(255_255_255/80%)]">
                       <p className="mb-4.5 mt-0 text-[13px] leading-[1.6] text-slate-500">

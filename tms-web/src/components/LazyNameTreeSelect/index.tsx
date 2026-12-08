@@ -47,15 +47,14 @@ export default function LazyNameTreeSelect(props: {
    * @returns 子节点列表 Promise
    */
   const load = useCallback(async (node: TreeLoadNode) => {
-    const parentId = `${node.value}`
-    const key = parentId
-    const cached = cache.current.get(key)
+    const parentId = node?.value == null || node.value === "" ? "0" : String(node.value)
+    const cached = cache.current.get(parentId)
     if (cached) return cached
     const pending = loadChildrenRef.current(parentId).catch((error) => {
-      cache.current.delete(key)
+      cache.current.delete(parentId)
       throw error
     })
-    cache.current.set(key, pending)
+    cache.current.set(parentId, pending)
     return pending
   }, [])
 
@@ -80,13 +79,9 @@ export default function LazyNameTreeSelect(props: {
    */
   const handleChange = useCallback((id: unknown, context: { node?: { data?: TreeNode; label?: unknown } }) => {
     const row = context?.node?.data
-    const label =
-      row?.[nameKey] != null
-        ? `${row[nameKey]}`
-        : context?.node?.label != null
-          ? `${context.node.label}`
-          : ""
-    const nextId = id == null || id === "" ? "" : `${id}`
+    const rawLabel = row?.[nameKey] ?? context?.node?.label
+    const label = rawLabel == null ? "" : String(rawLabel)
+    const nextId = id == null || id === "" ? "" : String(id)
     onChangeRef.current?.(nextId ? label : "")
     onNodeIdRef.current?.(nextId)
   }, [nameKey])

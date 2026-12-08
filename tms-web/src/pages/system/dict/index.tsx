@@ -8,7 +8,7 @@ import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
 import type { DictDialogState, DictRow, FormConfig } from "@/interface"
-import { getParams, showMessage } from "@/utils/methods"
+import { asStringKeys, getParams, showMessage } from "@/utils/methods"
 import AddDict from "./components/AddDict"
 import { DICT_STATUS_OPTIONS } from "./constants"
 
@@ -58,9 +58,30 @@ export default function DictPage() {
   const columns = useMemo<TableProps<DictRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
-      { title: "字典编号", colKey: "dictId", width: 100, align: "center", fixed: "left" },
-      { title: "字典名称", colKey: "dictName", align: "center", minWidth: 140, ellipsis: true },
-      { title: "字典编码", colKey: "dictCode", align: "center", minWidth: 160, ellipsis: true },
+      {
+        title: "字典编号",
+        colKey: "dictId",
+        width: 100,
+        align: "center",
+        fixed: "left",
+        cell: ({ row }) => row.dictId || "-",
+      },
+      {
+        title: "字典名称",
+        colKey: "dictName",
+        align: "center",
+        minWidth: 140,
+        ellipsis: true,
+        cell: ({ row }) => row.dictName || "-",
+      },
+      {
+        title: "字典编码",
+        colKey: "dictCode",
+        align: "center",
+        minWidth: 160,
+        ellipsis: true,
+        cell: ({ row }) => row.dictCode || "-",
+      },
       {
         title: "状态",
         colKey: "status",
@@ -75,8 +96,22 @@ export default function DictPage() {
             <Tag variant="light">停用</Tag>
           ),
       },
-      { title: "备注", colKey: "remark", align: "center", minWidth: 140, ellipsis: true },
-      { title: "创建时间", colKey: "createTime", align: "center", minWidth: 170, ellipsis: true },
+      {
+        title: "备注",
+        colKey: "remark",
+        align: "center",
+        minWidth: 140,
+        ellipsis: true,
+        cell: ({ row }) => row.remark || "-",
+      },
+      {
+        title: "创建时间",
+        colKey: "createTime",
+        align: "center",
+        minWidth: 170,
+        ellipsis: true,
+        cell: ({ row }) => row.createTime || "-",
+      },
       {
         title: "操作",
         colKey: "operation",
@@ -145,7 +180,7 @@ export default function DictPage() {
    * @param keys 当前页选中主键
    */
   const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
-    setSelectedKeys(((keys) ?? []).map((v) => `${v}`))
+    setSelectedKeys(asStringKeys(keys))
   }, [])
 
   const tableProps = useMemo(

@@ -148,7 +148,7 @@ export function applyThemeRadius(radius: number): void {
  */
 export function applyTheme(options: { color?: string; radius?: number; isDark?: boolean }): void {
   if (typeof options.isDark === "boolean") applyThemeMode(options.isDark)
-  if (options.color) applyThemeColor(options.color, Boolean(options.isDark))
+  if (options.color) applyThemeColor(options.color, !!options.isDark)
   if (typeof options.radius === "number") applyThemeRadius(options.radius)
 }
 

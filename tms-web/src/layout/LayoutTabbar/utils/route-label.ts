@@ -10,9 +10,10 @@ import { isValidElement } from "react";
 export function extractRouteLabel(routeTitle: ReactNode | undefined): string {
   if (routeTitle == null) return "";
   if (isValidElement(routeTitle)) {
-    return `${(routeTitle as ReactElement<{ children?: ReactNode }>).props?.children ?? ""}`;
+    const children = (routeTitle as ReactElement<{ children?: ReactNode }>).props?.children;
+    return typeof children === "string" ? children : "";
   }
-  return typeof routeTitle === "string" ? routeTitle : `${routeTitle}`;
+  return typeof routeTitle === "string" ? routeTitle : "";
 }
 
 /**

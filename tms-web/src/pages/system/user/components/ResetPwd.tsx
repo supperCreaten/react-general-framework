@@ -17,7 +17,7 @@ const PASSWORD_RULES: FormRule[] = [
   { min: 6, message: "密码长度不能少于6位" },
   { max: 20, message: "密码长度不能超过20位" },
   {
-    validator: (val) => validatePasswordStrength(`${val ?? ""}`).ok,
+    validator: (val) => validatePasswordStrength(typeof val === "string" ? val : "").ok,
     message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
   },
 ]

@@ -7,7 +7,7 @@ import BasicDialog from "@/components/BasicDialog"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import type { AuthUserProps, FormConfig, RoleUserConfig, RoleUserRow } from "@/interface"
-import { getParams, showMessage } from "@/utils/methods"
+import { asStringKeys, getParams, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 
 export type { AuthUserProps } from "@/interface"
@@ -45,7 +45,7 @@ export default function AuthUser(props: AuthUserProps) {
     () => [
       { colKey: "row-select", type: "multiple", width: 48 },
       { title: "账号", colKey: "userName", ellipsis: true, cell: ({ row }) => row.userName || row.account || "-" },
-      { title: "昵称", colKey: "nickName", ellipsis: true },
+      { title: "昵称", colKey: "nickName", ellipsis: true, cell: ({ row }) => row.nickName || "-" },
     ],
     [],
   )
@@ -56,10 +56,10 @@ export default function AuthUser(props: AuthUserProps) {
       const res = (await getUserConfig<RoleUserConfig>({ roleId })) || { rows: [] }
       const rows: RoleUserRow[] = Array.isArray(res)
         ? res
-        : Array.isArray(res.rows)
+        : Array.isArray(res?.rows)
           ? res.rows
           : []
-      setSelectedKeys(rows.map((item) => item.userId))
+      setSelectedKeys(rows.map((item) => item?.userId || ""))
     } catch {
       setSelectedKeys([])
     }
@@ -122,7 +122,7 @@ export default function AuthUser(props: AuthUserProps) {
             tableProps={{
               size: "small",
               selectedRowKeys: selectedKeys,
-              onSelectChange: (keys) => setSelectedKeys(((keys) ?? []).map((v) => `${v}`)),
+              onSelectChange: (keys) => setSelectedKeys(asStringKeys(keys)),
             }}
           />
         </div>

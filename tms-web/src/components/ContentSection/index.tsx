@@ -37,7 +37,7 @@ function ContentSection(props: ContentSectionProps) {
   const header = findSlot(children, "ContentSection.Header")
   const content = findSlot(children, "ContentSection.Content")
   const footer = findSlot(children, "ContentSection.Footer")
-  const hasChrome = Boolean(header || footer)
+  const hasChrome = !!(header || footer)
 
   const scrollClassName = clsx(
     "overflow-x-hidden",

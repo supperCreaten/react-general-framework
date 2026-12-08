@@ -4,7 +4,7 @@ import { getMenuConfig, getRoleDetail, insertRole, updateRole } from "@/api/role
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import type { AddRoleProps, FormConfig, MenuTreeNode } from "@/interface"
-import { showMessage } from "@/utils/methods"
+import { asStringKeys, pickFormValues, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import { getRoleMenuTree } from "../menuTreeCache"
 
@@ -127,7 +127,7 @@ export default function AddRole(props: AddRoleProps) {
     try {
       const res =
         (await getMenuConfig<{ checkedKeys?: string[] }>({ roleId })) || {}
-      const keys = ((res.checkedKeys) ?? []).map((v) => `${v}`)
+      const keys = asStringKeys(res?.checkedKeys)
       const expandSet = collectExpandKeys(tree, new Set(keys))
       dispatch({
         checkedKeys: keys,
@@ -145,8 +145,16 @@ export default function AddRole(props: AddRoleProps) {
       try {
         const tree = await getRoleMenuTree(true, isEdit ? roleId : undefined)
         dispatch({ menuTree: tree })
+        const roleFormInitial = {
+          roleCode: "",
+          roleKey: "",
+          roleName: "",
+          status: true,
+          roleSort: 0,
+          remark: "",
+        }
         form.reset()
-        form.setFieldsValue({ status: true, roleSort: 0 })
+        form.setFieldsValue({ ...roleFormInitial })
         if (!isEdit || !roleId) {
           dispatch({ checkedKeys: [], expandedKeys: [] })
           return
@@ -161,14 +169,13 @@ export default function AddRole(props: AddRoleProps) {
             orderNum?: number
             remark?: string
           }>({ roleId })) || {}
-        form.setFieldsValue({
-          roleCode: data.roleCode,
-          roleKey: data.roleKey,
-          roleName: data.roleName,
-          status: data.status === "0",
-          roleSort: data.roleSort ?? data.orderNum ?? 0,
-          remark: data.remark,
+        const values = pickFormValues(roleFormInitial, data as Record<string, unknown>, {
+          skip: ["status", "roleSort"],
         })
+        // Switch 要 boolean；排序兼容 orderNum（非类型转换，按字段语义取值）
+        values.status = data?.status === "0"
+        values.roleSort = data?.roleSort != null ? data.roleSort : data?.orderNum != null ? data.orderNum : 0
+        form.setFieldsValue(values)
         await loadMenuConfig(tree)
       } finally {
         dispatch({ loading: false })
@@ -243,8 +250,8 @@ export default function AddRole(props: AddRoleProps) {
                     expanded={expandedKeys}
                     keys={{ label: "menuName", value: "menuId", children: "children" }}
                     valueMode="all"
-                    onChange={(value) => dispatch({ checkedKeys: ((value as unknown[]) ?? []).map((v) => `${v}`) })}
-                    onExpand={(value) => dispatch({ expandedKeys: ((value as unknown[]) ?? []).map((v) => `${v}`) })}
+                    onChange={(value) => dispatch({ checkedKeys: asStringKeys(value) })}
+                    onExpand={(value) => dispatch({ expandedKeys: asStringKeys(value) })}
                   />
                 </div>
               </Loading>

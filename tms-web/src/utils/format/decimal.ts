@@ -13,13 +13,13 @@ const disallowZeroValue = (value: string, place = 4) => {
   if (!value) return value
   if (value.endsWith(".")) return value
   if (place > 1 && new RegExp(`^0\\.0{1,${place - 1}}$`).test(value)) return value
-  const num = Number(value)
+  const num = parseFloat(value)
   if (!Number.isNaN(num) && num === 0) return ""
   return value
 }
 
 function shouldDisallowZero(options?: DecimalFormatOptions) {
-  return Boolean(options?.disallowZero || (options?.field && DISALLOW_ZERO_FIELDS.has(options.field)))
+  return !!(options?.disallowZero || (options?.field && DISALLOW_ZERO_FIELDS.has(options.field)))
 }
 
 /**
@@ -45,7 +45,7 @@ export const normalizeDecimalOnBlur = (value: string, options?: DecimalFormatOpt
   const trimmed = trimTrailingZeros(value.trim())
   if (!trimmed) return ""
   if (shouldDisallowZero(options)) {
-    const num = Number(trimmed)
+    const num = parseFloat(trimmed)
     if (!Number.isNaN(num) && num === 0) return ""
   }
   return trimmed

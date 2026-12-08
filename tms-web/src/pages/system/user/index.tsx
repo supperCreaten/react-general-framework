@@ -24,7 +24,7 @@ import type {
   UserPageState,
   UserRow,
 } from "@/interface"
-import { getParams, showMessage } from "@/utils/methods"
+import { asStringKeys, asText, getParams, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import InputText from "@/components/InputText"
 import AddUser from "./components/AddUser"
@@ -51,8 +51,8 @@ function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeN
       ? normalizeDeptTree(item.children as Array<Record<string, unknown>>)
       : undefined
     return {
-      deptId: `${item.deptId ?? ""}`,
-      deptName: `${item.deptName ?? ""}`,
+      deptId: asText(item?.deptId),
+      deptName: asText(item?.deptName),
       children: children?.length ? children : undefined,
     }
   })
@@ -61,7 +61,7 @@ function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeN
 function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
   return markLazyChildren(list, { idKey: "deptId" }).map((item) => ({
     ...item,
-    deptName: `${item.deptName ?? ""}`,
+    deptName: asText(item?.deptName),
   })) as DeptTreeNode[]
 }
 
@@ -87,7 +87,7 @@ export default function UserPage() {
   const treeKeys = useMemo(() => ({ label: "deptName", value: "deptId", children: "children" }), [])
   const selectedDeptIdRef = useRef<string | null>(null)
   selectedDeptIdRef.current = selectedDeptId ?? null
-  const isDeptSearch = Boolean(deptKeyword.trim())
+  const isDeptSearch = !!deptKeyword.trim()
 
   const loadDeptTree = useCallback(async (keyword = "") => {
     const text = keyword.trim()
@@ -106,7 +106,7 @@ export default function UserPage() {
   }, [])
 
   const onTreeLoad = useCallback<NonNullable<TreeProps["load"]>>(async (node) => {
-    return loadDeptChildren(`${node.value}`)
+    return loadDeptChildren(asText(node?.value, "0"))
   }, [])
 
   useEffect(() => {
@@ -208,6 +208,7 @@ export default function UserPage() {
         align: "center",
         fixed: "left",
         ellipsis: true,
+        cell: ({ row }) => row.userId || "-",
       },
       {
         title: "账号",
@@ -223,6 +224,7 @@ export default function UserPage() {
         align: "center",
         minWidth: 120,
         ellipsis: true,
+        cell: ({ row }) => row.nickName || "-",
       },
       {
         title: "部门",
@@ -274,6 +276,7 @@ export default function UserPage() {
         align: "center",
         minWidth: 170,
         ellipsis: true,
+        cell: ({ row }) => row.createTime || "-",
       },
       {
         title: "操作",
@@ -333,10 +336,8 @@ export default function UserPage() {
   )
 
   const onTreeActive: TreeProps["onActive"] = (_value, context) => {
-    const raw = context?.node?.value ?? (context?.node?.data as { deptId?: string } | undefined)?.deptId
-    if (raw == null || raw === "") return
-    const next = `${raw}`
-    if (next === selectedDeptIdRef.current) return
+    const next = asText(context?.node?.value ?? context?.node?.data?.deptId)
+    if (!next || next === selectedDeptIdRef.current) return
     selectedDeptIdRef.current = next
     dispatch({ selectedDeptId: next })
     void tableRef.current?.refresh({ resetCurrent: true })
@@ -381,7 +382,7 @@ export default function UserPage() {
                 className="mb-3 shrink-0"
                 placeholder="请输入部门名称"
                 value={deptKeyword}
-                onChange={(value) => dispatch({ deptKeyword: `${value ?? ""}` })}
+                onChange={(value) => dispatch({ deptKeyword: asText(value) })}
               />
               <div className="min-h-0 flex-1 overflow-auto">
                 {deptTreeReady ? (
@@ -417,7 +418,7 @@ export default function UserPage() {
                 tableProps={{
                   tableLayout: "auto",
                   selectedRowKeys: selectedKeys,
-                  onSelectChange: (keys) => dispatch({ selectedKeys: ((keys) ?? []).map((v) => `${v}`) }),
+                  onSelectChange: (keys) => dispatch({ selectedKeys: asStringKeys(keys) }),
                 }}
               />
             </div>

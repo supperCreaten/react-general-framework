@@ -75,7 +75,7 @@ export function resolvePublicUrl(path?: unknown): string | undefined {
    */
   const resourcePath =
     p === "/profile" || p.startsWith("/profile/") ? `/api${p}` : p;
-  const base = `${import.meta.env.VITE_API_URL ?? ""}`.trim().replace(/\/$/, "");
+  const base = (import.meta.env.VITE_API_URL || "").trim().replace(/\/$/, "");
   // 绝对 API 根已带 /api 时，避免拼成 /api/api/profile
   if (base && (base.endsWith("/api") || /\/api$/i.test(base))) {
     const stripped = resourcePath.startsWith("/api/")

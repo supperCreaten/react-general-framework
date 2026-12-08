@@ -13,7 +13,7 @@ export default function PasswordStrengthHelp({
   form: FormInstance
   name?: string
 }) {
-  const password = (Form.useWatch(name, form) as string) || ""
+  const password = String(Form.useWatch(name, form) || "")
   if (!password) return null
   return <PasswordStrength password={password} />
 }

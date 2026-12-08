@@ -4,14 +4,8 @@ import { getDeptDetail, getDepts, insertDept, updateDept } from "@/api/dept"
 import BasicDialog from "@/components/BasicDialog"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
-import type {
-  AddDeptProps,
-  DeptDetail,
-  DeptFormValues,
-  DeptTreeNode,
-  FormConfig,
-} from "@/interface"
-import { showMessage } from "@/utils/methods"
+import type { AddDeptProps, DeptFormValues, DeptTreeNode, FormConfig } from "@/interface"
+import { pickFormValues, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import InputText from "@/components/InputText"
 
@@ -27,12 +21,12 @@ const ROOT_DEPT_TREE: DeptTreeNode[] = [{ deptId: "0", deptName: "主类目", ch
 const initialValues: DeptFormValues = {
   parentId: "0",
   parentName: "主类目",
+  deptName: "",
   orderNum: 0,
+  leader: undefined,
+  phone: undefined,
+  email: undefined,
   status: "0",
-}
-
-function asOptionValue(value?: string, fallback = "0") {
-  return value == null || value === "" ? fallback : `${value}`
 }
 
 function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
@@ -42,20 +36,6 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
 async function loadDeptChildren(parentId: string) {
   const data = await getDepts({ lazy: true, parentId })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
-}
-
-function mapDetailToForm(data?: DeptDetail): DeptFormValues {
-  const parentId = data?.parentId != null && data.parentId !== "" ? data.parentId : "0"
-  return {
-    parentId,
-    parentName: data?.parentName || (parentId === "0" ? "主类目" : ""),
-    deptName: data?.deptName,
-    orderNum: data?.orderNum ?? 0,
-    leader: data?.leader || undefined,
-    phone: data?.phone || undefined,
-    email: data?.email || undefined,
-    status: asOptionValue(data?.status, "0"),
-  }
 }
 
 /** 独立读 parentId，避免整份 formConfig 因 parentId 变化重建 TreeSelect */
@@ -93,7 +73,7 @@ export default function AddDept(props: AddDeptProps) {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(deptId) && title.includes("修改")
+  const isEdit = !!deptId && title.includes("修改")
 
   const loadChildren = useCallback((id: string) => loadDeptChildren(id), [])
 
@@ -158,8 +138,12 @@ export default function AddDept(props: AddDeptProps) {
           form.setFieldsValue({ parentId, parentName: parentName || "" })
         }
         if (!isEdit || !deptId) return
-        const data = await getDeptDetail({ deptId })
-        form.setFieldsValue(mapDetailToForm(data || {}))
+        const data = ((await getDeptDetail({ deptId })) || {}) as Record<string, unknown>
+        const values = pickFormValues(initialValues, data)
+        if (values.parentId !== "0" && (data.parentName == null || data.parentName === "")) {
+          values.parentName = ""
+        }
+        form.setFieldsValue(values)
       } finally {
         setLoading(false)
       }

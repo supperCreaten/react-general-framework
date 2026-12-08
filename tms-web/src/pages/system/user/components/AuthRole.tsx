@@ -3,8 +3,8 @@ import { Loading, Select } from "tdesign-react"
 import { getRoleList } from "@/api/role"
 import { authUserRole, getUserDetail } from "@/api/user"
 import BasicDialog from "@/components/BasicDialog"
-import type { AuthRoleProps, AuthRoleState as AuthRoleStateBase } from "@/interface"
-import { showMessage } from "@/utils/methods"
+import type { AuthRoleProps, AuthRoleState as AuthRoleStateBase, UserDetail } from "@/interface"
+import { asStringKeys, showMessage } from "@/utils/methods"
 
 export type { AuthRoleProps } from "@/interface"
 
@@ -43,7 +43,7 @@ export default function AuthRole(props: AuthRoleProps) {
             pageSize: 500,
             status: "0",
           }),
-          getUserDetail({ userId }),
+          getUserDetail<UserDetail>({ userId }),
         ])
         const rows = Array.isArray(roleRes?.rows) ? roleRes.rows : []
         dispatch({
@@ -52,7 +52,7 @@ export default function AuthRole(props: AuthRoleProps) {
             roleName: item.roleName,
             roleKey: item.roleKey,
           })),
-          roleIds: (((detail as { roleIds?: unknown[] })?.roleIds) ?? []).map((v) => `${v}`),
+          roleIds: asStringKeys(detail?.roleIds),
         })
       } finally {
         dispatch({ loading: false })
@@ -94,11 +94,11 @@ export default function AuthRole(props: AuthRoleProps) {
           placeholder="请选择角色"
           value={roleIds}
           options={roleOptions.map((item) => ({
-            label: item.roleKey ? `${item.roleName}（${item.roleKey}）` : item.roleName,
-            value: item.roleId,
+            label: item.roleKey ? `${item.roleName || ""}（${item.roleKey}）` : item.roleName || "",
+            value: item.roleId || "",
           }))}
           scroll={{ type: "virtual" }}
-          onChange={(value) => dispatch({ roleIds: ((Array.isArray(value) ? value : []) ?? []).map((v) => `${v}`) })}
+          onChange={(value) => dispatch({ roleIds: asStringKeys(value) })}
           style={{ width: "100%" }}
         />
         {!loading && roleOptions.length === 0 ? (
