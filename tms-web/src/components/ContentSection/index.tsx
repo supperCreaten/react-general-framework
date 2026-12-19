@@ -33,22 +33,38 @@ ContentSectionFooter.displayName = "ContentSection.Footer"
  * @returns 带 Loading 包裹的内容布局
  */
 function ContentSection(props: ContentSectionProps) {
-  const { isContentFullCard = true, isFull = true, loading = false, children, className } = props
+  const {
+    isContentFullCard = true,
+    isFull = true,
+    padding = true,
+    contentScroll = true,
+    loading = false,
+    children,
+    className,
+  } = props
   const header = findSlot(children, "ContentSection.Header")
   const content = findSlot(children, "ContentSection.Content")
   const footer = findSlot(children, "ContentSection.Footer")
   const hasChrome = !!(header || footer)
 
+  const shellClassName = clsx(
+    "box-border flex flex-col",
+    padding ? "p-2.5" : "p-0",
+    isFull ? "h-full min-h-0" : "h-auto",
+    className,
+  )
+
   const scrollClassName = clsx(
     "overflow-x-hidden",
-    isFull ? "min-h-0 flex-1 overflow-y-auto" : "overflow-y-visible",
+    isFull ? "min-h-0 flex-1" : "overflow-y-visible",
+    isFull ? (contentScroll ? "overflow-y-auto" : "overflow-y-auto xl:overflow-y-hidden") : undefined,
   )
 
   /** 有 header/footer 时共用一块白底容器，三者贴合不留缝 */
   if (hasChrome) {
     return (
       <Loading loading={loading} showOverlay className={clsx(isFull ? "h-full min-h-0" : undefined)}>
-        <div className={clsx("box-border flex flex-col p-2.5", isFull ? "h-full min-h-0" : "h-auto", className)}>
+        <div className={shellClassName}>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--td-radius-medium) bg-td-bg-container">
             {header ? <div className="shrink-0">{header}</div> : null}
             <div className={scrollClassName}>{content}</div>
@@ -65,7 +81,7 @@ function ContentSection(props: ContentSectionProps) {
 
   return (
     <Loading loading={loading} showOverlay className={clsx(isFull ? "h-full min-h-0" : undefined)}>
-      <div className={clsx("box-border flex flex-col p-2.5", isFull ? "h-full min-h-0" : "h-auto", className)}>
+      <div className={shellClassName}>
         {isContentFullCard ? (
           <Card className={scrollClassName} bordered={false}>
             {content}

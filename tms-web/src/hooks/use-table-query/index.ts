@@ -98,9 +98,9 @@ export default function useTableQuery<T extends TableRowData>(
             : {}),
         })
         if (!isLatest()) return
-        const rows = data?.rows || []
+        const rows = data?.rows ?? []
         setDataSource(rows)
-        setTotal(data?.total || 0)
+        setTotal(data?.total ?? 0)
       } finally {
         if (isLatest()) setLoading(false)
       }
@@ -187,7 +187,7 @@ export default function useTableQuery<T extends TableRowData>(
 
   /** 按行主键局部更新（仅本地模式） */
   const updateRowByKey = useCallback(
-    (key: string, patch: Partial<T>, keyField = "id") => {
+    (key: string | number, patch: Partial<T>, keyField = "id") => {
       patchLocalData((prev) => {
         let changed = false
         const next = prev.map((item) => {
@@ -215,7 +215,7 @@ export default function useTableQuery<T extends TableRowData>(
 
   /** 按行主键删除（仅本地模式） */
   const removeRowByKey = useCallback(
-    (key: string, keyField = "id") => {
+    (key: string | number, keyField = "id") => {
       patchLocalData((prev) => {
         const next = prev.filter((item) => (item as Record<string, unknown>)[keyField] !== key)
         return next.length === prev.length ? prev : next

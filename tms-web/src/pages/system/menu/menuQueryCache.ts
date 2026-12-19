@@ -11,15 +11,17 @@ function cacheKey(data?: Record<string, unknown>) {
 }
 
 /** 菜单 pageQuery 短缓存：相同参数 30s 内复用，写操作后清掉 */
-export async function getMenusCached<T = unknown>(data?: Record<string, unknown>): Promise<T> {
+export async function getMenusCached<T = Record<string, unknown>>(
+  data?: Record<string, unknown>,
+): Promise<T[]> {
   const key = cacheKey(data)
   const hit = cache.get(key)
   if (hit && hit.expireAt > Date.now()) {
-    return hit.data as T
+    return hit.data as T[]
   }
 
   const inflight = pending.get(key)
-  if (inflight) return inflight as Promise<T>
+  if (inflight) return inflight as Promise<T[]>
 
   const req = getMenus<T>(data)
     .then((res) => {

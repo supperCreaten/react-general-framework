@@ -4,7 +4,8 @@ import { getMenuConfig, getRoleDetail, insertRole, updateRole } from "@/api/role
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import type { AddRoleProps, FormConfig, MenuTreeNode } from "@/interface"
-import { asStringKeys, pickFormValues, showMessage } from "@/utils/methods"
+import { pickFormValues } from "@/utils/form"
+import { asStringKeys, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import { getRoleMenuTree } from "../menuTreeCache"
 

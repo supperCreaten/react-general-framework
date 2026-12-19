@@ -45,12 +45,12 @@ export default function AuthRole(props: AuthRoleProps) {
           }),
           getUserDetail<UserDetail>({ userId }),
         ])
-        const rows = Array.isArray(roleRes?.rows) ? roleRes.rows : []
+        const rows = roleRes?.rows ?? []
         dispatch({
           roleOptions: rows.map((item) => ({
-            roleId: item.roleId,
-            roleName: item.roleName,
-            roleKey: item.roleKey,
+            roleId: item?.roleId,
+            roleName: item?.roleName,
+            roleKey: item?.roleKey,
           })),
           roleIds: asStringKeys(detail?.roleIds),
         })

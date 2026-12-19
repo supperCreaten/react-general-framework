@@ -32,6 +32,13 @@ export interface ContentSectionProps {
   isContentFullCard?: boolean
   /** 是否纵向撑满父级，默认 true */
   isFull?: boolean
+  /** 外层是否预留 padding，默认 true；页面自行控制留白时传 false */
+  padding?: boolean
+  /**
+   * 内容区是否随内容整体滚动，默认 true。
+   * 双栏布局时传 false：宽屏下外层不滚，交由子元素各自滚动。
+   */
+  contentScroll?: boolean
   loading?: boolean
   children?: ReactNode
   className?: string
@@ -264,4 +271,21 @@ export interface TableSectionProps {
   isContentFullCard?: boolean
   children: ReactNode
   className?: string
+}
+
+/** BasicTab 选项 */
+export interface BasicTabItem {
+  label: ReactNode
+  value: string | number
+  disabled?: boolean
+}
+
+/** 列表状态筛选条（CSS 下划线，不依赖 Tabs ink-bar 测量） */
+export interface BasicTabProps {
+  list: BasicTabItem[]
+  value: string | number
+  onChange?: (value: string | number) => void
+  className?: string
+  /** nav 无障碍标签 */
+  ariaLabel?: string
 }

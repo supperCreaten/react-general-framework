@@ -90,7 +90,7 @@ export default function OperLogPage() {
     if (operId == null || operId === "") return
     setDetail({ visible: true, loading: true })
     try {
-      const row = (await getOperLogDetail({ operId })) || {}
+      const row = (await getOperLogDetail({ operId })) ?? {}
       setDetail({ visible: true, loading: false, row })
     } catch {
       setDetail({ visible: false, loading: false })

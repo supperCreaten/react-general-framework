@@ -617,28 +617,52 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 根据父级 path 链与当前 path 生成权限标识
+     * 根据父级 path 链与当前标识生成权限标识
      *
      * @param menu 菜单保存参数
      * @return 权限标识字符串
      */
     public String getPerms(SysMenuSaveReq menu) {
         Long parentId = menu.getParentId();
-        String path = menu.getPath();
+        String segment = resolvePermSegment(menu);
         String result = generatePermsToPath(parentId);
-        return result + ':' + path;
+        return result + ':' + segment;
     }
+
+    /** 按钮用 btnKey，页面用 path；兼容旧数据仅填 path 的按钮。 */
+    private String resolvePermSegment(SysMenuSaveReq menu) {
+        if (MenuType.BUTTON.getCode().equals(menu.getMenuType())) {
+            if (StringUtils.isNotEmpty(menu.getBtnKey())) {
+                return menu.getBtnKey().trim();
+            }
+        }
+        return menu.getPath();
+    }
+
     /**
-     * 页面和按钮的权限标识由上级路由 path 与自身 path 拼接（如 order + create → order:create）
+     * 页面和按钮的权限标识由上级路由与自身标识拼接（如 order + create → order:create）。
+     * 按钮同时回写 btnKey，并同步 menu_path 便于兼容旧逻辑。
      *
      * @param menu 菜单保存参数
      */
     private void fillPermsFromPath(SysMenuSaveReq menu) {
         String menuType = menu.getMenuType();
-        if (MenuType.BUTTON.getCode().equals(menuType) || MenuType.PAGE.getCode().equals(menuType)) {
+        if (MenuType.BUTTON.getCode().equals(menuType)) {
+            String key = resolvePermSegment(menu);
+            if (StringUtils.isNotEmpty(key)) {
+                menu.setBtnKey(key);
+                if (StringUtils.isEmpty(menu.getPath())) {
+                    menu.setPath(key);
+                }
+            }
+            menu.setPerms(getPerms(menu));
+            return;
+        }
+        if (MenuType.PAGE.getCode().equals(menuType)) {
             menu.setPerms(getPerms(menu));
         }
     }
+
     /**
      * 新增保存菜单信息
      *
@@ -647,7 +671,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
      */
     @Override
     public int insertMenu(SysMenuSaveReq menu) {
-    fillPermsFromPath(menu);  
+        fillPermsFromPath(menu);
         return menuMapper.insertMenu(menu);
     }
 
@@ -665,7 +689,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
         if (StringUtils.isEmpty(menu.getIsFrame())) {
             menu.setIsFrame("1");
         }
-fillPermsFromPath(menu);
+        fillPermsFromPath(menu);
         return menuMapper.updateMenu(menu);
     }
 

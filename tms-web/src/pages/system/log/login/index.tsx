@@ -79,7 +79,7 @@ export default function LoginLogPage() {
     if (infoId == null || infoId === "") return
     setDetail({ visible: true, loading: true })
     try {
-      const row = (await getLoginLogDetail({ infoId })) || {}
+      const row = (await getLoginLogDetail({ infoId })) ?? {}
       setDetail({ visible: true, loading: false, row })
     } catch {
       setDetail({ visible: false, loading: false })

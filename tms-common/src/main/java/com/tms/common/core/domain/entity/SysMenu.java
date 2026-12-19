@@ -98,6 +98,11 @@ public class SysMenu extends BaseEntity {
     private String perms;
 
     /**
+     * 按钮标识（按钮类型）
+     */
+    private String btnKey;
+
+    /**
      * 菜单图标
      */
     private String icon;
@@ -268,6 +273,14 @@ public class SysMenu extends BaseEntity {
         this.perms = perms;
     }
 
+    public String getBtnKey() {
+        return btnKey;
+    }
+
+    public void setBtnKey(String btnKey) {
+        this.btnKey = btnKey;
+    }
+
     public String getIcon() {
         return icon;
     }
@@ -301,6 +314,7 @@ public class SysMenu extends BaseEntity {
                 .append("visible", getVisible())
                 .append("status ", getStatus())
                 .append("perms", getPerms())
+                .append("btnKey", getBtnKey())
                 .append("icon", getIcon())
                 .append("createBy", getCreateBy())
                 .append("createTime", getCreateTime())

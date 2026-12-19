@@ -3,12 +3,13 @@ import type { TNode } from "tdesign-react/es/common"
 import type { TablePageResult } from "@/interface/hooks"
 
 export type PaginationLabelKey<T extends object> = keyof T | ((row: T) => TNode)
-export type PaginationValueKey<T extends object> = keyof T | ((row: T) => string)
+export type PaginationValueKey<T extends object> = keyof T | ((row: T) => string | number)
 
 export type PaginationOption<T extends object, IdKey extends keyof T> = {
   label: TNode
-  value: string
+  value: string | number
   id: T[IdKey]
+  row: T
 }
 
 /**
@@ -47,17 +48,23 @@ export default function usePaginationData<T extends object, IdKey extends keyof 
     const { request, labelKey, valueKey, idKey } = propsRef.current
     const pageNum = (params.pageNum as number) ?? 1
     const pageSize = (params.pageSize as number) ?? 10
-    const data = (await request({ pageNum, pageSize, ...params })) || { rows: [] as T[] }
+    const data = (await request({ pageNum, pageSize, ...params })) ?? { rows: [] as T[] }
     setOptions(
-      (data?.rows || []).map((row) => ({
-        label: typeof labelKey === "function" ? labelKey(row) : String(row?.[labelKey as keyof T] ?? ""),
-        value: typeof valueKey === "function" ? valueKey(row) : String(row?.[valueKey as keyof T] ?? ""),
+      (data?.rows ?? []).map((row) => ({
+        label: typeof labelKey === "function" ? labelKey(row) : `${row?.[labelKey] ?? ""}`,
+        value: typeof valueKey === "function" ? valueKey(row) : (row?.[valueKey] as string | number),
         id: row?.[idKey],
+        row,
       })),
     )
-    setPageInfo({ total: data?.total || 0, pageNum, pageSize })
+    setPageInfo({ total: data?.total ?? 0, pageNum, pageSize })
   }, [])
 
+  /**
+   * 下拉底部 Pagination 翻页时更新当前页并重新请求。
+   *
+   * @param pageNum 目标页码
+   */
   const onCurrentChange = useCallback(
     (pageNum: number) => {
       setPageInfo((prev) => ({ ...prev, pageNum }))

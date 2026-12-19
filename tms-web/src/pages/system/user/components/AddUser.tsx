@@ -18,7 +18,8 @@ import type {
   UserDetail,
   UserFormValues,
 } from "@/interface"
-import { pickFormValues, showMessage } from "@/utils/methods"
+import { pickFormValues } from "@/utils/form"
+import { showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 
 const SELECT_SCROLL = { type: "virtual" as const }
@@ -138,8 +139,8 @@ function UserPostSelect({ form }: { form: FormInstance }) {
           deptId,
         })
         if (cancelled) return
-        const posts = Array.isArray(postRes?.rows) ? postRes.rows : []
-        setPostOptions(posts.map((item) => ({ label: item.postName, value: item.postId })))
+        const posts = postRes?.rows ?? []
+        setPostOptions(posts.map((item) => ({ label: item?.postName, value: item?.postId })))
       } catch {
         if (!cancelled) setPostOptions([])
       }
@@ -175,8 +176,8 @@ function UserRoleSelect() {
           status: "0",
         })
         if (cancelled) return
-        const roles = Array.isArray(roleRes?.rows) ? roleRes.rows : []
-        setRoleOptions(roles.map((item) => ({ label: item.roleName, value: item.roleId })))
+        const roles = roleRes?.rows ?? []
+        setRoleOptions(roles.map((item) => ({ label: item?.roleName, value: item?.roleId })))
       } catch {
         if (!cancelled) setRoleOptions([])
       }

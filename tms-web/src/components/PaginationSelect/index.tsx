@@ -20,10 +20,12 @@ export type PaginationSelectProps<T extends object, IdKey extends keyof T> = Omi
   lazy?: boolean
   /** 请求维度变化时重置（如部门切换） */
   requestKey?: string
+  /** 当前值还没出现在选项里时，用它显示名称 */
+  fallbackLabel?: string
   getTextFieldValue?: (value: SelectValue<SelectOption>, options: PaginationOption<T, IdKey>[]) => void
 }
 
-type OptValue = string
+type OptValue = string | number
 
 /**
  * 将 Select 受控值规范为字符串或数字数组。
@@ -32,10 +34,13 @@ type OptValue = string
  * @returns 非空的选项值列表
  */
 function toValues(value: SelectValue<SelectOption> | undefined): OptValue[] {
-  if (value == null || value === "") return []
-  return (Array.isArray(value) ? value : [value]).filter(
-    (v): v is OptValue => typeof v === "string" || typeof v === "number",
-  )
+  if (value == null || value === "" || value === true || value === false) return []
+  const list = Array.isArray(value) ? value : [value]
+  return list.flatMap((item) => {
+    if (item == null || item === "" || item === true || item === false) return []
+    if (Array.isArray(item) || (item as SelectOption).label != null) return []
+    return [item]
+  })
 }
 
 /**
@@ -80,6 +85,7 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
   popupProps,
   lazy = true,
   requestKey,
+  fallbackLabel,
   getTextFieldValue,
   onChange,
   onPopupVisibleChange,
@@ -109,7 +115,23 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
     setSelected((prev) => pickOpts(value === undefined ? prev.map((o) => o.value) : toValues(value), prev, options))
   }, [options, value])
 
-  const merged = useMemo(() => withSelected(options, selected), [options, selected])
+  /** 合并当前页、已选缓存，并在必要时注入 fallback 占位项 */
+  const merged = useMemo(() => {
+    const page = withSelected(options, selected)
+    const current = toValues(value)
+    if (!fallbackLabel || current.length !== 1) return page
+    const selectedValue = current[0]
+    if (page.some((item) => item.value === selectedValue || `${item.value}` === `${selectedValue}`)) return page
+    return [
+      {
+        label: fallbackLabel,
+        value: selectedValue,
+        id: selectedValue as T[IdKey],
+        row: undefined as unknown as T,
+      },
+      ...page,
+    ]
+  }, [options, selected, fallbackLabel, value])
 
   return (
     <Select
@@ -141,6 +163,11 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
           total={pageInfo.total}
           pageSize={pageInfo.pageSize}
           current={pageInfo.pageNum}
+          showPageSize={false}
+          showPreviousAndNextBtn
+          showJumper={false}
+          showFirstAndLastPageBtn={false}
+          totalContent
           onCurrentChange={onCurrentChange}
         />
       }

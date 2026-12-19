@@ -1,21 +1,22 @@
+import type { MenuDetail } from "@/interface"
 import request from "@/utils/service"
 
-/** 菜单列表（分页/条件查询） */
-export const getMenus = <T = unknown>(data?: Record<string, unknown>) =>
-  request.post<T>("/api/menu/pageQuery", data ?? {})
+export type { MenuDetail }
 
-/** 根据菜单 ID 获取详情 */
-export const getMenuDetail = <T = unknown>(params: { menuId: string }) =>
-  request.get<T>("/api/menu/detail", { params })
+/** 菜单树或列表查询 */
+export const getMenus = <T = Record<string, unknown>>(data?: Record<string, unknown>) =>
+  request.post<T[]>("/api/menu/pageQuery", data ?? {})
+
+/** 菜单详情 */
+export const getMenuDetail = (params: { menuId: number | string }) =>
+  request.get<MenuDetail>("/api/menu/detail", { params })
 
 /** 新增菜单 */
-export const insertMenu = <T = unknown>(data: Record<string, unknown>) =>
-  request.post<T>("/api/menu/insert", data)
+export const insertMenu = (data: Record<string, unknown>) => request.post<void>("/api/menu/insert", data)
 
-/** 更新菜单信息 */
-export const updateMenu = <T = unknown>(data: Record<string, unknown>) =>
-  request.post<T>("/api/menu/update", data)
+/** 修改菜单 */
+export const updateMenu = (data: Record<string, unknown>) => request.post<void>("/api/menu/update", data)
 
 /** 删除菜单 */
-export const deleteMenu = <T = unknown>(params: { menuId: string }) =>
-  request.get<T>("/api/menu/delete", { params })
+export const deleteMenu = (params: { menuId: number | string }) =>
+  request.get<void>("/api/menu/delete", { params })

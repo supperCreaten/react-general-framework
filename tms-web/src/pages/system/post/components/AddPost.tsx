@@ -7,7 +7,8 @@ import BasicDialog from "@/components/BasicDialog"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
 import type { AddPostProps, DeptTreeNode, FormConfig, PostFormValues } from "@/interface"
-import { pickFormValues, showMessage } from "@/utils/methods"
+import { pickFormValues } from "@/utils/form"
+import { showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 
 const STATUS_OPTIONS = [

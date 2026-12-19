@@ -19,6 +19,7 @@ import { clearMenuQueryCache, getMenusCached } from "./menuQueryCache"
 type MenuTableRow = MenuRow & {
   icon?: string
   perms?: string
+  btnKey?: string
   createBy?: string
   createTime?: string
   updateBy?: string
@@ -109,6 +110,15 @@ export default function MenuPage() {
         align: "center",
         ellipsis: true,
         cell: ({ row }) => row.perms || "—",
+      },
+      {
+        title: "按钮标识",
+        colKey: "btnKey",
+        minWidth: 110,
+        align: "center",
+        ellipsis: true,
+        cell: ({ row }) =>
+          `${row.menuType}` === "2" ? row.btnKey || row.path || "—" : "—",
       },
       {
         title: "类型",

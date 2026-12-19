@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSelector, createSlice } from "@reduxjs/toolkit";
 import { getUserInfo as fetchUserInfo } from "@/api/common";
 import type { LoginUserInfo, UserInfoApiRes, UserInfoPayload } from "@/interface/system/user";
 import { logout } from "@/utils/auth";
@@ -9,9 +9,9 @@ export type { LoginUserInfo, UserInfoApiRes, UserInfoPayload };
 /** 兼容若依结构 { permissions, roles, user } 与旧版扁平 user */
 export function normalizeUserInfoRes(res?: unknown): UserInfoPayload {
   const data = unwrapRecord(res);
-  if (data && typeof data === "object" && data.user && typeof data.user === "object") {
+  if (data && typeof data === "object" && data?.user && typeof data?.user === "object") {
     return {
-      userInfo: data.user as LoginUserInfo,
+      userInfo: (data?.user ?? {}) as LoginUserInfo,
       permissions: Array.isArray(data.permissions) ? (data.permissions as string[]) : [],
       roles: Array.isArray(data.roles) ? (data.roles as string[]) : [],
     };
@@ -68,3 +68,19 @@ const userSlice = createSlice({
 
 export const { setUserInfo } = userSlice.actions;
 export default userSlice.reducer;
+
+export type UserScope = {
+  permissions: string[];
+  companyType?: string;
+  companyId?: string | number;
+};
+
+/** 登录用户权限与组织范围。结果按 user slice 记忆化，避免每次返回新对象触发重复渲染。 */
+export const selectUserScope = createSelector(
+  (state: { user: { permissions: string[]; userInfo?: LoginUserInfo } }) => state.user,
+  (user): UserScope => ({
+    permissions: user.permissions,
+    companyType: user.userInfo?.companyType,
+    companyId: user.userInfo?.companyId,
+  }),
+);

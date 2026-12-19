@@ -43,7 +43,12 @@ export type LoginUserInfo = {
   email?: string
   sex?: string
   avatar?: string
+  fullAvatar?: string
   deptName?: string
+  postName?: string
+  companyName?: string
+  companyType?: string
+  companyId?: string | number
   roleName?: string
   createTime?: string
   loginDate?: string

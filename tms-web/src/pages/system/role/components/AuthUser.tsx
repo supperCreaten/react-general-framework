@@ -54,12 +54,8 @@ export default function AuthUser(props: AuthUserProps) {
     if (!roleId) return
     try {
       const res = (await getUserConfig<RoleUserConfig>({ roleId })) || { rows: [] }
-      const rows: RoleUserRow[] = Array.isArray(res)
-        ? res
-        : Array.isArray(res?.rows)
-          ? res.rows
-          : []
-      setSelectedKeys(rows.map((item) => item?.userId || ""))
+      const rows: RoleUserRow[] = Array.isArray(res) ? res : (res?.rows ?? [])
+      setSelectedKeys(rows.map((item) => item?.userId ?? ""))
     } catch {
       setSelectedKeys([])
     }
